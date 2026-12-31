@@ -4,11 +4,13 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from core.roles import ROL_OPERADOR, asignar_rol
 from .models import Mascota, Propietario
 
 class PropietariosMascotasTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="dueno", password="Clave-segura-123")
+        asignar_rol(self.user, ROL_OPERADOR)
         self.owner = Propietario.objects.create(nombre="Ana Pérez", dni="1234567", telefono="70000000")
         self.client.force_login(self.user)
 

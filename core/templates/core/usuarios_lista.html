@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Usuarios · XPET{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <p class="eyebrow mb-1">ADMINISTRACIÓN</p>
+    <h1 class="h3 mb-0">Usuarios y roles</h1>
+  </div>
+  {% if perms.auth.add_user %}
+    <a class="btn btn-primary" href="{% url 'usuarios:nuevo' %}">＋ Nuevo usuario</a>
+  {% endif %}
+</div>
+
+<form method="get" class="card mb-3">
+  <div class="card-body row g-2 align-items-end">
+    <div class="col-12 col-md-5">
+      <label class="form-label" for="id_q">Buscar</label>
+      <input id="id_q" type="text" name="q" value="{{ q }}" class="form-control" placeholder="Usuario, nombre o correo">
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="id_rol">Rol</label>
+      <select id="id_rol" name="rol" class="form-select">
+        <option value="">Todos los roles</option>
+        {% for valor, etiqueta in roles_opciones %}
+          <option value="{{ valor }}" {% if rol_filtro == valor %}selected{% endif %}>{{ etiqueta }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3 d-flex gap-2">
+      <button class="btn btn-outline-primary flex-grow-1" type="submit">Filtrar</button>
+      {% if q or rol_filtro %}
+        <a class="btn btn-outline-secondary" href="{% url 'usuarios:lista' %}">Limpiar</a>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Nombre</th>
+          <th>Correo</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+          {% with u=fila.usuario %}
+          <tr>
+            <td class="fw-semibold">{{ u.username }}</td>
+            <td>{{ u.get_full_name|default:'—' }}</td>
+            <td>{{ u.email|default:'—' }}</td>
+            <td>
+              {% if fila.rol_actual %}
+                <span class="badge text-bg-primary">{{ fila.rol_actual }}</span>
+              {% elif u.is_superuser %}
+                <span class="badge text-bg-dark">Superusuario</span>
+              {% else %}
+                <span class="badge text-bg-warning">Sin rol</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge text-bg-success">Activo</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Inactivo</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                {% if perms.auth.change_user %}
+                  {% if not u.is_superuser or request.user.is_superuser %}
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'usuarios:editar' u.pk %}">Editar</a>
+                    {% if u.is_active %}
+                      {% if u.pk != request.user.pk %}
+                        <form method="post" action="{% url 'usuarios:estado' u.pk 'desactivar' %}" class="d-inline">
+                          {% csrf_token %}
+                          <button class="btn btn-sm btn-outline-danger" type="submit">Desactivar</button>
+                        </form>
+                      {% endif %}
+                    {% else %}
+                      <form method="post" action="{% url 'usuarios:estado' u.pk 'activar' %}" class="d-inline">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-success" type="submit">Activar</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endwith %}
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-secondary py-4">No se encontraron usuarios.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

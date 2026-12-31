@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Acceso denegado · XPET{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card border-danger-subtle">
+      <div class="card-body p-4 text-center">
+        <p class="eyebrow text-danger mb-1">ERROR 403</p>
+        <h1 class="h3 mb-3">Acceso denegado</h1>
+        <p class="text-secondary mb-4">
+          No tienes permisos suficientes para acceder a esta sección o realizar esta operación.
+        </p>
+        <a class="btn btn-primary" href="{% url 'dashboard' %}">Volver al panel</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

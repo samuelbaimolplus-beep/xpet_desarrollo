@@ -19,42 +19,55 @@
     <div class="collapse navbar-collapse" id="nav">
       <div class="navbar-nav me-auto">
         <a class="nav-link" href="{% url 'dashboard' %}">Panel</a>
+        {% if perms.propietarios.view_propietario or perms.propietarios.view_mascota %}
         <div class="nav-item dropdown">
           <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Clientes</button>
           <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="{% url 'propietarios:lista' %}">Propietarios</a></li>
-            <li><a class="dropdown-item" href="{% url 'propietarios:mascotas' %}">Mascotas</a></li>
+            {% if perms.propietarios.view_propietario %}<li><a class="dropdown-item" href="{% url 'propietarios:lista' %}">Propietarios</a></li>{% endif %}
+            {% if perms.propietarios.view_mascota %}<li><a class="dropdown-item" href="{% url 'propietarios:mascotas' %}">Mascotas</a></li>{% endif %}
           </ul>
         </div>
+        {% endif %}
+        {% if perms.servicios.view_servicio or perms.servicios.view_promocion or perms.servicios.view_paquete or perms.servicios.view_contratacion %}
         <div class="nav-item dropdown">
           <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Servicios</button>
           <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="{% url 'servicios:servicios' %}">Catálogo</a></li>
-            <li><a class="dropdown-item" href="{% url 'servicios:promociones' %}">Promociones</a></li>
-            <li><a class="dropdown-item" href="{% url 'servicios:paquetes' %}">Paquetes</a></li>
-            <li><a class="dropdown-item" href="{% url 'servicios:contrataciones' %}">Contrataciones</a></li>
+            {% if perms.servicios.view_servicio %}<li><a class="dropdown-item" href="{% url 'servicios:servicios' %}">Catálogo</a></li>{% endif %}
+            {% if perms.servicios.view_promocion %}<li><a class="dropdown-item" href="{% url 'servicios:promociones' %}">Promociones</a></li>{% endif %}
+            {% if perms.servicios.view_paquete %}<li><a class="dropdown-item" href="{% url 'servicios:paquetes' %}">Paquetes</a></li>{% endif %}
+            {% if perms.servicios.view_contratacion %}<li><a class="dropdown-item" href="{% url 'servicios:contrataciones' %}">Contrataciones</a></li>{% endif %}
           </ul>
         </div>
+        {% endif %}
+        {% if perms.inventario.view_producto or perms.inventario.view_categoria or perms.inventario.view_proveedor or perms.inventario.view_compra or perms.inventario.view_venta %}
         <div class="nav-item dropdown">
           <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Inventario</button>
           <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="{% url 'inventario:productos' %}">Productos</a></li>
-            <li><a class="dropdown-item" href="{% url 'inventario:categorias' %}">Categorías</a></li>
-            <li><a class="dropdown-item" href="{% url 'inventario:proveedores' %}">Proveedores</a></li>
-            <li><a class="dropdown-item" href="{% url 'inventario:lista' %}">Existencias</a></li>
-            <li><a class="dropdown-item" href="{% url 'inventario:compras' %}">Compras</a></li>
-            <li><a class="dropdown-item" href="{% url 'inventario:ventas' %}">Ventas</a></li>
+            {% if perms.inventario.view_producto %}<li><a class="dropdown-item" href="{% url 'inventario:productos' %}">Productos</a></li>{% endif %}
+            {% if perms.inventario.view_categoria %}<li><a class="dropdown-item" href="{% url 'inventario:categorias' %}">Categorías</a></li>{% endif %}
+            {% if perms.inventario.view_proveedor %}<li><a class="dropdown-item" href="{% url 'inventario:proveedores' %}">Proveedores</a></li>{% endif %}
+            {% if perms.inventario.view_producto %}<li><a class="dropdown-item" href="{% url 'inventario:lista' %}">Existencias</a></li>{% endif %}
+            {% if perms.inventario.view_compra %}<li><a class="dropdown-item" href="{% url 'inventario:compras' %}">Compras</a></li>{% endif %}
+            {% if perms.inventario.view_venta %}<li><a class="dropdown-item" href="{% url 'inventario:ventas' %}">Ventas</a></li>{% endif %}
           </ul>
         </div>
+        {% endif %}
+        {% if perms.agenda.view_cita or perms.agenda.view_atencion or perms.finanzas.view_cuentaporcobrar or perms.finanzas.view_pago or perms.finanzas.view_sesioncaja %}
         <div class="nav-item dropdown">
           <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Operaciones</button>
           <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="{% url 'agenda:citas' %}">Agenda</a></li>
-            <li><a class="dropdown-item" href="{% url 'agenda:atenciones' %}">Atenciones</a></li>
-            <li><a class="dropdown-item" href="{% url 'finanzas:cuentas' %}">Finanzas</a></li>
-            <li><a class="dropdown-item" href="{% url 'finanzas:caja' %}">Caja</a></li>
+            {% if perms.agenda.view_cita %}<li><a class="dropdown-item" href="{% url 'agenda:citas' %}">Agenda</a></li>{% endif %}
+            {% if perms.agenda.view_atencion %}<li><a class="dropdown-item" href="{% url 'agenda:atenciones' %}">Atenciones</a></li>{% endif %}
+            {% if perms.finanzas.view_cuentaporcobrar %}<li><a class="dropdown-item" href="{% url 'finanzas:cuentas' %}">Finanzas</a></li>{% endif %}
+            {% if perms.finanzas.view_pago %}<li><a class="dropdown-item" href="{% url 'finanzas:pagos' %}">Pagos</a></li>{% endif %}
+            {% if perms.finanzas.view_sesioncaja %}<li><a class="dropdown-item" href="{% url 'finanzas:caja' %}">Caja</a></li>{% endif %}
+            {% if perms.finanzas.view_sesioncaja %}<li><a class="dropdown-item" href="{% url 'finanzas:caja_reporte' %}">Reporte diario</a></li>{% endif %}
           </ul>
         </div>
+        {% endif %}
+        {% if perms.auth.view_user %}
+        <a class="nav-link" href="{% url 'usuarios:lista' %}">Usuarios</a>
+        {% endif %}
       </div>
       {% if user.is_authenticated %}
         <span class="navbar-text me-3">{{ user.get_username }}</span>

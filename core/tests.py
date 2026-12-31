@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from agenda.models import Atencion, Cita, DetalleCita
+from core.roles import ROL_OPERADOR, asignar_rol
 from propietarios.models import Mascota, Propietario
 from servicios.models import Servicio
 
@@ -15,6 +16,7 @@ from servicios.models import Servicio
 class DashboardTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="dashboard-user", password="test-pass")
+        asignar_rol(self.user, ROL_OPERADOR)
         self.client.force_login(self.user)
         self.owner = Propietario.objects.create(nombre="Ana Pérez", dni="DASH-001", telefono="70000000")
         self.pet = Mascota.objects.create(propietario=self.owner, nombre="Luna")

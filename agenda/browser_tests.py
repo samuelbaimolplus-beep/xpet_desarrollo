@@ -16,6 +16,7 @@ from django.utils import timezone
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from playwright.sync_api import sync_playwright
 
+from core.roles import ROL_OPERADOR, asignar_rol
 from propietarios.models import Mascota, Propietario
 from servicios.models import Servicio
 from .models import Cita, DetalleCita
@@ -26,6 +27,7 @@ from .operaciones import crear_cita
 class AgendaCalendarBrowserTests(StaticLiveServerTestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="agenda-browser", password="test-only-password")
+        asignar_rol(self.user, ROL_OPERADOR)
         owner = Propietario.objects.create(nombre="Dueña de prueba", dni="browser-agenda-1", telefono="70000001")
         pet = Mascota.objects.create(propietario=owner, nombre="Luna")
         service = Servicio.objects.create(nombre="Baño de prueba", precio=Decimal("80.00"), duracion_estimada=45)

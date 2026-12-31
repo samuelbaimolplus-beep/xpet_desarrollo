@@ -6,6 +6,7 @@
   <a class="btn btn-outline-primary" href="{% url 'finanzas:caja_reporte' %}">Reporte diario</a>
 </div>
 <div class="row g-3">
+  {% if perms.finanzas.add_caja %}
   <div class="col-12 col-lg-5">
     <section class="card h-100">
       <div class="card-body">
@@ -22,7 +23,8 @@
       </div>
     </section>
   </div>
-  <div class="col-12 col-lg-7">
+  {% endif %}
+  <div class="{% if perms.finanzas.add_caja %}col-12 col-lg-7{% else %}col-12{% endif %}">
     <section class="card h-100">
       <div class="card-body">
         <h2 class="h5">Cajas</h2>
@@ -35,7 +37,7 @@
               </div>
               {% if box.sesion_abierta %}
                 <a class="btn btn-sm btn-primary" href="{% url 'finanzas:sesion_detalle' box.sesion_abierta.pk %}">Ver sesión</a>
-              {% else %}
+              {% elif perms.finanzas.add_sesioncaja %}
                 <a class="btn btn-sm btn-outline-primary" href="{% url 'finanzas:caja_abrir' box.pk %}">Iniciar sesión</a>
               {% endif %}
             </div>

@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 
 from agenda.models import DetalleAtencion
 from agenda.operaciones import crear_cita, registrar_atencion
+from core.roles import ROL_OPERADOR, asignar_rol
 from finanzas.models import Caja
 from finanzas.operaciones import abrir_sesion_caja, registrar_pago_cuenta
 from propietarios.models import Mascota, Propietario
@@ -26,6 +27,7 @@ class PagoFormBrowserTests(StaticLiveServerTestCase):
             username="finanzas-browser",
             password="test-only-password",
         )
+        asignar_rol(self.user, ROL_OPERADOR)
         owner = Propietario.objects.create(
             nombre="Dueña de prueba",
             dni="browser-finanzas-1",

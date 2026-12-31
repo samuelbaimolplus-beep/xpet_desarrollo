@@ -1,7 +1,6 @@
 from decimal import Decimal
 from datetime import timedelta
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
@@ -9,6 +8,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from core.permisos import requiere_permiso
 from inventario.models import Venta
 from .forms import AperturaCajaForm, CajaForm, CierreCajaForm, EgresoForm, PagoForm, PagoMedioFormSet, ReporteDiarioForm
 from .models import Caja, CuentaPorCobrar, MovimientoCaja, Pago, SesionCaja
@@ -17,7 +17,7 @@ from .operaciones import (abrir_sesion_caja, cerrar_sesion_caja, crear_caja, reg
                           saldo_por_medio, saldos_por_medio)
 from .reportes import datos_reporte_diario, generar_excel_reporte, generar_pdf_reporte
 
-@login_required
+@requiere_permiso("finanzas.view_cuentaporcobrar")
 def cuentas_lista(request):
     state = request.GET.get("estado", "todas"); q = request.GET.get("q", "").strip()
     rows = CuentaPorCobrar.objects.select_related("contratacion__propietario", "contratacion__mascota", "contratacion__paquete", "atencion__mascota__propietario")
@@ -26,12 +26,12 @@ def cuentas_lista(request):
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(request, "finanzas/cuentas_lista.html", {"rows": page, "state": state, "q": q})
 
-@login_required
+@requiere_permiso("finanzas.view_cuentaporcobrar")
 def cuenta_detalle(request, pk):
     account = get_object_or_404(CuentaPorCobrar.objects.select_related("contratacion__propietario", "contratacion__mascota", "contratacion__paquete", "atencion__mascota__propietario").prefetch_related("pagos__detalles_medio"), pk=pk)
     return render(request, "finanzas/cuenta_detalle.html", {"account": account})
 
-@login_required
+@requiere_permiso("finanzas.view_pago")
 def pagos_lista(request):
     q = request.GET.get("q", "").strip()
     rows = Pago.objects.select_related("venta", "cuenta_por_cobrar__contratacion__propietario", "cuenta_por_cobrar__atencion__mascota").prefetch_related("detalles_medio")
@@ -39,7 +39,7 @@ def pagos_lista(request):
     page = Paginator(rows, 25).get_page(request.GET.get("page"))
     return render(request, "finanzas/pagos_lista.html", {"rows": page, "q": q})
 
-@login_required
+@requiere_permiso("finanzas.view_pago")
 def pago_detalle(request, pk):
     payment = get_object_or_404(Pago.objects.select_related("venta", "cuenta_por_cobrar__contratacion", "cuenta_por_cobrar__atencion").prefetch_related("detalles_medio__movimiento_caja"), pk=pk)
     return render(request, "finanzas/pago_detalle.html", {"payment": payment})
@@ -60,7 +60,7 @@ def _payment_forms(request, *, fixed_amount=None, saldo_maximo=None):
 def _media_values(formset):
     return [{"medio": row.cleaned_data["medio"], "importe": row.cleaned_data["importe"]} for row in formset.forms if row.cleaned_data and not row.cleaned_data.get("DELETE") and row.cleaned_data.get("medio")]
 
-@login_required
+@requiere_permiso("finanzas.add_pago")
 def pago_contratacion(request, pk):
     account = get_object_or_404(CuentaPorCobrar.objects.select_related("contratacion__propietario", "contratacion__mascota"), pk=pk)
     if account.estado == CuentaPorCobrar.PAGADA:
@@ -79,7 +79,7 @@ def pago_contratacion(request, pk):
             return redirect("finanzas:pago_detalle", pk=payment.pk)
     return render(request, "finanzas/pago_form.html", {"form": form, "formset": formset, "titulo": "Pago completo de paquete", "origen": account, "tipo_origen": "contratación", "saldo": account.saldo_pendiente, "pago_completo": True})
 
-@login_required
+@requiere_permiso("finanzas.add_pago")
 def pago_venta(request, pk):
     sale = get_object_or_404(Venta.objects.select_related("propietario"), pk=pk)
     if sale.estado != Venta.PENDIENTE_PAGO:
@@ -104,7 +104,7 @@ def pago_venta(request, pk):
     return render(request, "finanzas/pago_form.html", {"form": form, "formset": formset, "titulo": f"Pago de venta #{sale.pk}", "origen": sale, "tipo_origen": "venta", "saldo": balance, "pago_completo": False})
 
 
-@login_required
+@requiere_permiso("finanzas.add_pago")
 def pago_cuenta(request, pk):
     account = get_object_or_404(CuentaPorCobrar.objects.select_related("contratacion", "atencion__mascota"), pk=pk)
     if account.estado == CuentaPorCobrar.PAGADA:
@@ -125,7 +125,7 @@ def pago_cuenta(request, pk):
         "origen": account, "tipo_origen": "contratación" if account.contratacion_id else "atención",
         "saldo": account.saldo_pendiente, "pago_completo": bool(account.contratacion_id)})
 
-@login_required
+@requiere_permiso("finanzas.view_sesioncaja")
 def caja_inicio(request):
     boxes = list(Caja.objects.all())
     for box in boxes:
@@ -135,7 +135,7 @@ def caja_inicio(request):
     sessions = SesionCaja.objects.select_related("caja")[:25]
     return render(request, "finanzas/caja_inicio.html", {"boxes": boxes, "sessions": sessions, "caja_form": CajaForm()})
 
-@login_required
+@requiere_permiso("finanzas.add_caja")
 @require_POST
 def caja_crear(request):
     form = CajaForm(request.POST)
@@ -147,7 +147,7 @@ def caja_crear(request):
             return redirect("finanzas:caja_abrir", caja_id=box.pk)
     return render(request, "finanzas/caja_inicio.html", {"boxes": list(Caja.objects.all()), "sessions": SesionCaja.objects.select_related("caja")[:25], "caja_form": form})
 
-@login_required
+@requiere_permiso("finanzas.add_sesioncaja")
 def caja_abrir(request, caja_id):
     box = get_object_or_404(Caja, pk=caja_id, activa=True)
     form = AperturaCajaForm(request.POST or None)
@@ -159,7 +159,7 @@ def caja_abrir(request, caja_id):
             return redirect("finanzas:sesion_detalle", pk=session.pk)
     return render(request, "finanzas/caja_abrir.html", {"box": box, "form": form})
 
-@login_required
+@requiere_permiso("finanzas.view_sesioncaja")
 def sesion_detalle(request, pk):
     session = get_object_or_404(
         SesionCaja.objects.select_related("caja", "abierta_por", "cerrada_por")
@@ -176,7 +176,7 @@ def sesion_detalle(request, pk):
         "estado_arqueo": _estado_arqueo(arqueos) if arqueos else None,
     })
 
-@login_required
+@requiere_permiso("finanzas.add_movimientocaja")
 def egreso_nuevo(request, pk):
     session = get_object_or_404(SesionCaja.objects.select_related("caja"), pk=pk, estado=SesionCaja.ABIERTA)
     form = EgresoForm(request.POST or None)
@@ -219,7 +219,7 @@ def _mensaje_cierre(session):
     return f"Cierre registrado. {estado}."
 
 
-@login_required
+@requiere_permiso("finanzas.change_sesioncaja")
 def sesion_cerrar(request, pk):
     session = get_object_or_404(SesionCaja.objects.select_related("caja"), pk=pk, estado=SesionCaja.ABIERTA)
     form = CierreCajaForm(request.POST or None)
@@ -254,7 +254,7 @@ def _reporte_diario_form(request):
     return form, form.cleaned_data["fecha"]
 
 
-@login_required
+@requiere_permiso("finanzas.view_sesioncaja")
 def caja_reporte(request):
     form, fecha = _reporte_diario_form(request)
     reporte = datos_reporte_diario(fecha) if fecha else None
@@ -272,7 +272,7 @@ def _export_reporte_diario(request):
     return datos_reporte_diario(fecha), None
 
 
-@login_required
+@requiere_permiso("finanzas.view_sesioncaja")
 def caja_reporte_pdf(request):
     reporte, error = _export_reporte_diario(request)
     if error:
@@ -283,7 +283,7 @@ def caja_reporte_pdf(request):
     return response
 
 
-@login_required
+@requiere_permiso("finanzas.view_sesioncaja")
 def caja_reporte_excel(request):
     reporte, error = _export_reporte_diario(request)
     if error:

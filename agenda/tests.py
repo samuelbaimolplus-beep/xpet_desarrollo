@@ -1003,6 +1003,30 @@ class AgendaAtencionesTests(TestCase):
         self.assertTrue(day["has_unknown_duration"])
         self.assertContains(weekly, "Revisar duración")
 
+    def test_atenciones_lista_muestra_paginacion_y_conserva_filtro_q(self):
+        base_time = timezone.now() - timedelta(days=2)
+        for i in range(21):
+            cita = Cita.objects.create(
+                mascota=self.pet,
+                fecha_hora=base_time + timedelta(minutes=i),
+                estado=Cita.ATENDIDA,
+            )
+            Atencion.objects.create(
+                cita=cita,
+                mascota=self.pet,
+                fecha=base_time + timedelta(minutes=i),
+            )
+
+        page1 = self.client.get(reverse("agenda:atenciones"), {"q": "Luna"})
+        self.assertEqual(page1.status_code, 200)
+        self.assertContains(page1, "1 / 2")
+        self.assertContains(page1, "?q=Luna&page=2")
+
+        page2 = self.client.get(reverse("agenda:atenciones"), {"q": "Luna", "page": "2"})
+        self.assertEqual(page2.status_code, 200)
+        self.assertContains(page2, "2 / 2")
+        self.assertContains(page2, "?q=Luna&page=1")
+
 
 class ConcurrentAgendaReservationsTests(TransactionTestCase):
     reset_sequences = True

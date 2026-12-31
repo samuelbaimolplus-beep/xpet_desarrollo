@@ -78,11 +78,17 @@ class RolesBrowserTests(StaticLiveServerTestCase):
             self.assertEqual(page.locator("a", has_text="Cerrar caja").count(), 1)
             ctx_op.close()
 
-            # 3. Administrador: ve Usuarios y Crear caja
+            # 3. Administrador: ve Usuarios y Crear caja, y Bootstrap local carga sin CDN
             ctx_admin = browser.new_context(viewport={"width": 1280, "height": 800})
             page = ctx_admin.new_page()
+            external_requests = []
+            page.on("request", lambda req: external_requests.append(req.url) if "cdn.jsdelivr.net" in req.url else None)
             self._login(page, "browser-admin")
+            self.assertEqual(external_requests, [])
             self.assertGreaterEqual(page.locator("a.nav-link", has_text="Usuarios").count(), 1)
+            # Verificar que Bootstrap JS local abre el menú desplegable de Operaciones
+            page.locator("button.dropdown-toggle", has_text="Operaciones").click()
+            self.assertTrue(page.locator("a.dropdown-item", has_text="Caja").is_visible())
 
             page.goto(f"{self.live_server_url}{reverse('finanzas:caja')}", wait_until="domcontentloaded")
             self.assertEqual(page.locator("button", has_text="Crear caja").count(), 1)

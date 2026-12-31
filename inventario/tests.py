@@ -209,3 +209,57 @@ class InventarioTests(TestCase):
             self.assertContains(resp, f'value="{today.isoformat()}"')
             self.assertNotContains(resp, f'value="{today:%d/%m/%Y}"')
             self.assertContains(resp, 'autocomplete="off"')
+
+    def test_inventario_lista_ignora_categoria_unicode_y_fuera_de_rango(self):
+        for bad in ("²", "³", "abc", "-1", "0", "999999999999999999999999"):
+            with self.subTest(categoria=bad):
+                resp = self.client.get(reverse("inventario:lista"), {"categoria": bad})
+                self.assertEqual(resp.status_code, 200)
+                self.assertContains(resp, "Champú")
+                self.assertContains(resp, "Peine")
+
+        valid = self.client.get(reverse("inventario:lista"), {"categoria": str(self.category.pk)})
+        self.assertEqual(valid.status_code, 200)
+        self.assertContains(valid, "Champú")
+        self.assertNotContains(valid, "Peine")
+
+    def test_compra_y_venta_validan_formulario_y_formset_simultaneamente(self):
+        compras_antes = Compra.objects.count()
+        resp_compra = self.client.post(
+            reverse("inventario:compra_nueva"),
+            {
+                "proveedor": "",
+                "fecha": "",
+                "observaciones": "",
+                "detalles-TOTAL_FORMS": "1",
+                "detalles-INITIAL_FORMS": "0",
+                "detalles-MIN_NUM_FORMS": "1",
+                "detalles-MAX_NUM_FORMS": "1000",
+                "detalles-0-producto": str(self.product.pk),
+                "detalles-0-cantidad": "0",
+                "detalles-0-costo_unitario": "-5.00",
+            },
+        )
+        self.assertEqual(resp_compra.status_code, 200)
+        self.assertTrue(resp_compra.context["form"].errors)
+        self.assertTrue(resp_compra.context["formset"].errors[0])
+        self.assertEqual(Compra.objects.count(), compras_antes)
+
+        ventas_antes = Venta.objects.count()
+        resp_venta = self.client.post(
+            reverse("inventario:venta_nueva"),
+            {
+                "fecha": "",
+                "propietario": "",
+                "detalles-TOTAL_FORMS": "1",
+                "detalles-INITIAL_FORMS": "0",
+                "detalles-MIN_NUM_FORMS": "1",
+                "detalles-MAX_NUM_FORMS": "1000",
+                "detalles-0-producto": str(self.product.pk),
+                "detalles-0-cantidad": "0",
+            },
+        )
+        self.assertEqual(resp_venta.status_code, 200)
+        self.assertTrue(resp_venta.context["form"].errors)
+        self.assertTrue(resp_venta.context["formset"].errors[0])
+        self.assertEqual(Venta.objects.count(), ventas_antes)

@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from core.permisos import requiere_permiso, requiere_permiso_guardar
+from core.validacion import parse_positive_id
 from .forms import (AjusteInventarioForm, CategoriaForm, CompraDetalleFormSet, CompraForm,
                     ProductoForm, ProveedorForm, VentaDetalleFormSet, VentaForm)
 from .models import (Categoria, Compra, MovimientoInventario, Producto, Proveedor, Venta)
@@ -88,10 +89,15 @@ def proveedor_estado(request, pk, estado):
 
 @requiere_permiso("inventario.view_producto")
 def inventario_lista(request):
-    q = request.GET.get("q", "").strip(); categoria = request.GET.get("categoria", "")
+    q = request.GET.get("q", "").strip(); categoria = request.GET.get("categoria", "").strip()
     rows = Producto.objects.select_related("categoria")
     if q: rows = rows.filter(Q(nombre__icontains=q) | Q(categoria__nombre__icontains=q))
-    if categoria.isdigit(): rows = rows.filter(categoria_id=int(categoria))
+    categoria_id = parse_positive_id(categoria)
+    if categoria_id is not None:
+        rows = rows.filter(categoria_id=categoria_id)
+        categoria = str(categoria_id)
+    else:
+        categoria = ""
     page = Paginator(rows, 25).get_page(request.GET.get("page"))
     return render(request, "inventario/inventario_lista.html", {"rows": page, "q": q, "categorias": Categoria.objects.filter(activo=True), "categoria": categoria})
 
@@ -131,15 +137,18 @@ def compra_nueva(request):
     instance = Compra()
     form = CompraForm(request.POST or None, instance=instance)
     formset = CompraDetalleFormSet(request.POST or None, instance=instance, prefix="detalles")
-    if request.method == "POST" and form.is_valid() and formset.is_valid():
-        lines = [{"producto_id": f.cleaned_data["producto"].pk, "cantidad": f.cleaned_data["cantidad"], "costo_unitario": f.cleaned_data["costo_unitario"]} for f in formset.forms if f.cleaned_data and not f.cleaned_data.get("DELETE") and f.cleaned_data.get("producto")]
-        try:
-            purchase = registrar_compra(proveedor_id=form.cleaned_data["proveedor"].pk, fecha=form.cleaned_data["fecha"], observaciones=form.cleaned_data["observaciones"], detalles=lines)
-        except ValidationError as exc:
-            form.add_error(None, exc)
-        else:
-            messages.success(request, "Compra registrada; existencias y movimientos se actualizaron.")
-            return redirect("inventario:compra_detalle", pk=purchase.pk)
+    if request.method == "POST":
+        form_valid = form.is_valid()
+        formset_valid = formset.is_valid()
+        if form_valid and formset_valid:
+            lines = [{"producto_id": f.cleaned_data["producto"].pk, "cantidad": f.cleaned_data["cantidad"], "costo_unitario": f.cleaned_data["costo_unitario"]} for f in formset.forms if f.cleaned_data and not f.cleaned_data.get("DELETE") and f.cleaned_data.get("producto")]
+            try:
+                purchase = registrar_compra(proveedor_id=form.cleaned_data["proveedor"].pk, fecha=form.cleaned_data["fecha"], observaciones=form.cleaned_data["observaciones"], detalles=lines)
+            except ValidationError as exc:
+                form.add_error(None, exc)
+            else:
+                messages.success(request, "Compra registrada; existencias y movimientos se actualizaron.")
+                return redirect("inventario:compra_detalle", pk=purchase.pk)
     return render(request, "inventario/compra_form.html", {"form": form, "formset": formset})
 
 @requiere_permiso("inventario.view_compra")
@@ -161,15 +170,18 @@ def venta_nueva(request):
     instance = Venta()
     form = VentaForm(request.POST or None, instance=instance)
     formset = VentaDetalleFormSet(request.POST or None, instance=instance, prefix="detalles")
-    if request.method == "POST" and form.is_valid() and formset.is_valid():
-        lines = [{"producto_id": f.cleaned_data["producto"].pk, "cantidad": f.cleaned_data["cantidad"]} for f in formset.forms if f.cleaned_data and not f.cleaned_data.get("DELETE") and f.cleaned_data.get("producto")]
-        try:
-            sale = registrar_venta(fecha=form.cleaned_data["fecha"], propietario_id=form.cleaned_data["propietario"].pk if form.cleaned_data["propietario"] else None, detalles=lines)
-        except ValidationError as exc:
-            form.add_error(None, exc)
-        else:
-            messages.success(request, "Venta registrada pendiente de pago. No se descontó inventario.")
-            return redirect("inventario:venta_detalle", pk=sale.pk)
+    if request.method == "POST":
+        form_valid = form.is_valid()
+        formset_valid = formset.is_valid()
+        if form_valid and formset_valid:
+            lines = [{"producto_id": f.cleaned_data["producto"].pk, "cantidad": f.cleaned_data["cantidad"]} for f in formset.forms if f.cleaned_data and not f.cleaned_data.get("DELETE") and f.cleaned_data.get("producto")]
+            try:
+                sale = registrar_venta(fecha=form.cleaned_data["fecha"], propietario_id=form.cleaned_data["propietario"].pk if form.cleaned_data["propietario"] else None, detalles=lines)
+            except ValidationError as exc:
+                form.add_error(None, exc)
+            else:
+                messages.success(request, "Venta registrada pendiente de pago. No se descontó inventario.")
+                return redirect("inventario:venta_detalle", pk=sale.pk)
     return render(request, "inventario/venta_form.html", {"form": form, "formset": formset})
 
 @requiere_permiso("inventario.view_venta")

@@ -735,6 +735,42 @@ class FinanzasCajaTests(TestCase):
         self.assertContains(explicit_resp, f"{reverse('finanzas:caja_reporte_pdf')}?fecha=2026-12-30")
         self.assertContains(explicit_resp, f"{reverse('finanzas:caja_reporte_excel')}?fecha=2026-12-30")
 
+    def test_caja_crear_invalido_conserva_contexto_de_cajas_existentes(self):
+        resp = self.client.post(reverse("finanzas:caja_crear"), {"nombre": "Principal"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.context["caja_form"].errors)
+        boxes = resp.context["boxes"]
+        principal = next(box for box in boxes if box.pk == self.box.pk)
+        self.assertEqual(principal.sesion_abierta, self.session)
+        self.assertIsNotNone(principal.saldo_medio)
+        self.assertContains(resp, "Sesión abierta")
+
+    def test_pagos_lista_muestra_paginacion_y_conserva_filtro_q(self):
+        sale = registrar_venta(
+            fecha=date(2026, 12, 28),
+            propietario_id=self.owner.pk,
+            detalles=[{"producto_id": self.product.pk, "cantidad": 2}],
+        )
+        for _ in range(26):
+            registrar_pago_venta(
+                venta_id=sale.pk,
+                importe=Decimal("1.00"),
+                medios=[{"medio": "EFECTIVO", "importe": Decimal("1.00")}],
+                sesion_caja_id=self.session.pk,
+                idempotencia=uuid.uuid4(),
+                responsable=self.user,
+            )
+
+        page1 = self.client.get(reverse("finanzas:pagos"), {"q": "EFECTIVO"})
+        self.assertEqual(page1.status_code, 200)
+        self.assertContains(page1, "1 / 2")
+        self.assertContains(page1, "?q=EFECTIVO&page=2")
+
+        page2 = self.client.get(reverse("finanzas:pagos"), {"q": "EFECTIVO", "page": "2"})
+        self.assertEqual(page2.status_code, 200)
+        self.assertContains(page2, "2 / 2")
+        self.assertContains(page2, "?q=EFECTIVO&page=1")
+
 
 class FinanzasPagosConcurrenciaTests(TransactionTestCase):
     reset_sequences = True

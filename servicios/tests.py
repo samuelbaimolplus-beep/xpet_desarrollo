@@ -278,12 +278,29 @@ class ContratacionesSesionesTests(TestCase):
         self.assertEqual(contract.intervalo_dias_contratado, 7)
 
     def test_filtros_get_no_numericos_en_contrataciones_no_dan_500(self):
-        self.register()
-        resp = self.client.get(reverse("servicios:contrataciones"), {
-            "propietario": "abc", "mascota": "xyz",
+        contract = self.register()
+        for params in (
+            {"propietario": "abc", "mascota": "xyz"},
+            {"propietario": "²", "mascota": "²"},
+            {"propietario": "-1", "mascota": "0"},
+            {"propietario": "99999999999999999999999999", "mascota": "³"},
+        ):
+            with self.subTest(params=params):
+                resp = self.client.get(reverse("servicios:contrataciones"), params)
+                self.assertEqual(resp.status_code, 200)
+                self.assertContains(resp, "Nube")
+
+        valid_resp = self.client.get(reverse("servicios:contrataciones"), {
+            "propietario": str(self.owner.pk), "mascota": str(self.pet.pk),
         })
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Nube")
+        self.assertEqual(valid_resp.status_code, 200)
+        self.assertEqual([c.pk for c in valid_resp.context["rows"]], [contract.pk])
+
+        non_matching = self.client.get(reverse("servicios:contrataciones"), {
+            "propietario": str(self.owner.pk + 9999),
+        })
+        self.assertEqual(non_matching.status_code, 200)
+        self.assertEqual(len(non_matching.context["rows"]), 0)
 
     def test_formularios_promocion_contratacion_fechas_iso_y_paquete_nuevo_sin_campos_readonly(self):
         promo = Promocion.objects.create(

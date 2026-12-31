@@ -42,7 +42,10 @@ class CompraForm(forms.ModelForm):
     class Meta:
         model = Compra
         fields = ["proveedor", "fecha", "observaciones"]
-        widgets = {"fecha": forms.DateInput(attrs={"type": "date"}), "observaciones": forms.Textarea(attrs={"rows": 2})}
+        widgets = {
+            "fecha": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "autocomplete": "off"}),
+            "observaciones": forms.Textarea(attrs={"rows": 2}),
+        }
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs); _style(self.fields)
         self.fields["proveedor"].queryset = Proveedor.objects.filter(activo=True).order_by("nombre")
@@ -69,7 +72,7 @@ class VentaForm(forms.ModelForm):
     class Meta:
         model = Venta
         fields = ["propietario", "fecha"]
-        widgets = {"fecha": forms.DateInput(attrs={"type": "date"})}
+        widgets = {"fecha": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "autocomplete": "off"})}
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs); _style(self.fields)
         self.fields["propietario"].required = False

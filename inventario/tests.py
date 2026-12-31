@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from propietarios.models import Propietario
 from .models import (Categoria, Compra, DetalleCompra, DetalleVenta, MovimientoInventario,
                      Producto, Proveedor, Venta)
@@ -197,3 +198,12 @@ class InventarioTests(TestCase):
     def test_listados_y_formularios_de_operacion_se_renderizan(self):
         for name in ("inventario:productos", "inventario:categorias", "inventario:proveedores", "inventario:lista", "inventario:compras", "inventario:ventas", "inventario:compra_nueva", "inventario:venta_nueva", "inventario:ajuste_nuevo"):
             with self.subTest(url=name): self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+
+    def test_formularios_compra_y_venta_renderizan_fecha_iso(self):
+        today = timezone.localdate()
+        for name in ("inventario:compra_nueva", "inventario:venta_nueva"):
+            resp = self.client.get(reverse(name))
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, f'value="{today.isoformat()}"')
+            self.assertNotContains(resp, f'value="{today:%d/%m/%Y}"')
+            self.assertContains(resp, 'autocomplete="off"')

@@ -16,10 +16,10 @@ def contrataciones_lista(request):
     if q:
         rows = rows.filter(Q(propietario__nombre__icontains=q) | Q(mascota__nombre__icontains=q) | Q(paquete__nombre__icontains=q))
     if estado != "todos": rows = rows.filter(estado=estado)
-    propietario_id = request.GET.get("propietario")
-    mascota_id = request.GET.get("mascota")
-    if propietario_id: rows = rows.filter(propietario_id=propietario_id)
-    if mascota_id: rows = rows.filter(mascota_id=mascota_id)
+    propietario_id = request.GET.get("propietario", "").strip()
+    mascota_id = request.GET.get("mascota", "").strip()
+    if propietario_id.isdigit(): rows = rows.filter(propietario_id=int(propietario_id))
+    if mascota_id.isdigit(): rows = rows.filter(mascota_id=int(mascota_id))
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(request, "servicios/contrataciones_lista.html", {"rows": page, "q": q, "estado": estado, "estado_choices": Contratacion.ESTADOS, "propietario_id": propietario_id, "mascota_id": mascota_id})
 

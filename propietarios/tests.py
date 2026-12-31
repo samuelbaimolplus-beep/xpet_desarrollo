@@ -54,3 +54,41 @@ class PropietariosMascotasTests(TestCase):
         })
         self.assertRedirects(response, reverse("propietarios:mascotas"))
         self.assertEqual(Mascota.objects.get(nombre="Toby").propietario_id, owner.pk)
+
+    def test_editar_mascota_renderiza_fecha_iso_y_permite_propietario_actual_inactivo(self):
+        other_inactive = Propietario.objects.create(
+            nombre="Otro Inactivo", dni="9990001", telefono="70001111", activo=False
+        )
+        dog = Mascota.objects.create(
+            propietario=self.owner, nombre="Luna", fecha_nacimiento=date(2024, 5, 10)
+        )
+        self.owner.activo = False
+        self.owner.save(update_fields=["activo"])
+
+        get_resp = self.client.get(reverse("propietarios:mascota_editar", args=[dog.pk]))
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertContains(get_resp, 'value="2024-05-10"')
+        self.assertNotContains(get_resp, 'value="10/05/2024"')
+        self.assertContains(get_resp, 'autocomplete="off"')
+
+        # Editing with the pet's current inactive owner succeeds and preserves fecha_nacimiento
+        ok_resp = self.client.post(reverse("propietarios:mascota_editar", args=[dog.pk]), {
+            "propietario": self.owner.pk, "nombre": "Luna Editada", "raza": "",
+            "fecha_nacimiento": "2024-05-10", "sexo": "H",
+            "enfermedades_cronicas": "", "observaciones": "Actualizada", "activo": "on",
+        })
+        self.assertRedirects(ok_resp, reverse("propietarios:mascotas"))
+        dog.refresh_from_db()
+        self.assertEqual(dog.nombre, "Luna Editada")
+        self.assertEqual(dog.fecha_nacimiento, date(2024, 5, 10))
+
+        # Selecting a DIFFERENT inactive owner is rejected
+        bad_resp = self.client.post(reverse("propietarios:mascota_editar", args=[dog.pk]), {
+            "propietario": other_inactive.pk, "nombre": "Luna Editada", "raza": "",
+            "fecha_nacimiento": "2024-05-10", "sexo": "H",
+            "enfermedades_cronicas": "", "observaciones": "", "activo": "on",
+        })
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertIn("propietario", bad_resp.context["form"].errors)
+        dog.refresh_from_db()
+        self.assertEqual(dog.propietario_id, self.owner.pk)

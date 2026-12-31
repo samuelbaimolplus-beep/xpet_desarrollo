@@ -95,5 +95,5 @@
     <a class="btn btn-outline-secondary btn-lg" href="{% if tipo_origen == 'venta' %}{% url 'inventario:venta_detalle' origen.pk %}{% else %}{% url 'finanzas:cuenta_detalle' origen.pk %}{% endif %}">Cancelar</a>
   </div>
 </form>
-<script src="{% static 'finanzas/medios.js' %}?v=20261230-3"></script>
+<script src="{% static 'finanzas/medios.js' %}"></script>
 {% endblock %}

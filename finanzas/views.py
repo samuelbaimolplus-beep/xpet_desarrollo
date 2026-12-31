@@ -125,15 +125,20 @@ def pago_cuenta(request, pk):
         "origen": account, "tipo_origen": "contratación" if account.contratacion_id else "atención",
         "saldo": account.saldo_pendiente, "pago_completo": bool(account.contratacion_id)})
 
-@requiere_permiso("finanzas.view_sesioncaja")
-def caja_inicio(request):
+def _caja_inicio_context(caja_form=None):
     boxes = list(Caja.objects.all())
     for box in boxes:
         box.sesion_abierta = box.sesiones.filter(estado=SesionCaja.ABIERTA).first()
         box.ultima_sesion = box.sesiones.first()
-        if box.sesion_abierta: box.saldo_medio = saldo_por_medio(box.sesion_abierta)
+        if box.sesion_abierta:
+            box.saldo_medio = saldo_por_medio(box.sesion_abierta)
     sessions = SesionCaja.objects.select_related("caja")[:25]
-    return render(request, "finanzas/caja_inicio.html", {"boxes": boxes, "sessions": sessions, "caja_form": CajaForm()})
+    return {"boxes": boxes, "sessions": sessions, "caja_form": caja_form or CajaForm()}
+
+
+@requiere_permiso("finanzas.view_sesioncaja")
+def caja_inicio(request):
+    return render(request, "finanzas/caja_inicio.html", _caja_inicio_context())
 
 @requiere_permiso("finanzas.add_caja")
 @require_POST
@@ -145,7 +150,7 @@ def caja_crear(request):
         else:
             messages.success(request, "Caja creada.")
             return redirect("finanzas:caja_abrir", caja_id=box.pk)
-    return render(request, "finanzas/caja_inicio.html", {"boxes": list(Caja.objects.all()), "sessions": SesionCaja.objects.select_related("caja")[:25], "caja_form": form})
+    return render(request, "finanzas/caja_inicio.html", _caja_inicio_context(form))
 
 @requiere_permiso("finanzas.add_sesioncaja")
 def caja_abrir(request, caja_id):

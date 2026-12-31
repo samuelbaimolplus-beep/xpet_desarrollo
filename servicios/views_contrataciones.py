@@ -4,22 +4,10 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from core.permisos import requiere_permiso
+from core.validacion import parse_positive_id as _parse_positive_id
 from .contrataciones import registrar_contratacion
 from .forms import ContratacionForm
 from .models import Contratacion
-
-def _parse_positive_id(value):
-    raw = (value or "").strip()
-    if not raw.isascii():
-        return None
-    try:
-        parsed = int(raw)
-    except ValueError:
-        return None
-    if parsed <= 0 or parsed > 9_223_372_036_854_775_807:
-        return None
-    return parsed
-
 
 @requiere_permiso("servicios.view_contratacion")
 def contrataciones_lista(request):

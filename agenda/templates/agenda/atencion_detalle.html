@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Atención #{{ atencion.pk }} · XPET{% endblock %}
+{% block content %}
+<p class="eyebrow">AGENDA</p>
+<h1 class="h2">Atención #{{ atencion.pk }}</h1>
+<div class="card card-body mb-3">
+  <dl class="detail-grid">
+    <dt>Mascota</dt><dd>{{ atencion.mascota.nombre }}</dd>
+    <dt>Fecha</dt><dd>{{ atencion.fecha|date:'d/m/Y H:i' }}</dd>
+    <dt>Promoción</dt><dd>{{ atencion.promocion.nombre|default:'—' }}</dd>
+    <dt>Sesión consumida</dt><dd>{{ atencion.sesion|default:'Ninguna' }}</dd>
+    <dt>Observaciones</dt><dd>{{ atencion.observaciones|default:'—' }}</dd>
+    <dt>Ingreso</dt><dd>Garrapatas: {{ atencion.evaluacion_ingreso.garrapatas|yesno:'Sí,No' }}; Pulgas: {{ atencion.evaluacion_ingreso.pulgas|yesno:'Sí,No' }}; Alergias: {{ atencion.evaluacion_ingreso.alergias|yesno:'Sí,No' }}; Heridas: {{ atencion.evaluacion_ingreso.heridas|yesno:'Sí,No' }}. {{ atencion.evaluacion_ingreso.observaciones }}</dd>
+  </dl>
+  {% if has_legacy_line_amounts %}<p class="alert alert-info py-2">Este registro conserva importes históricos por servicio. El importe total de cobro se muestra en la cuenta de la sesión.</p>{% endif %}
+  <div class="table-responsive mt-3">
+    <table class="table">
+      <thead><tr><th>Servicio realizado</th><th>Cobertura</th>{% if has_legacy_line_amounts %}<th>Precio lista histórico</th><th>Importe histórico</th>{% endif %}</tr></thead>
+      <tbody>{% for d in atencion.detalles.all %}<tr><td>{{ d.servicio.nombre }}</td><td>{{ d.get_cobertura_display }}</td>{% if has_legacy_line_amounts %}<td>Bs {{ d.precio_lista|floatformat:2 }}</td><td>Bs {{ d.importe_final|floatformat:2 }}</td>{% endif %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% if cuenta %}
+    <div class="alert {% if cuenta.estado == 'PAGADA' %}alert-success{% else %}alert-warning{% endif %} mb-0">
+      Cuenta #{{ cuenta.pk }} · {{ cuenta.get_estado_display }} · Importe total de la sesión Bs {{ cuenta.importe_total|floatformat:2 }} · Pagado Bs {{ cuenta.importe_pagado|floatformat:2 }} · Saldo Bs {{ cuenta.saldo_pendiente|floatformat:2 }}
+      {% if cuenta.estado == 'PENDIENTE' %} · <a href="{% url 'finanzas:pago_cuenta' cuenta.pk %}">Registrar pago</a>{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

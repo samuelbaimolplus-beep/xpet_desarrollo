@@ -1,0 +1,42 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+deploy/nginx/certs/
+*.pem
+*.key
+*.crt
+
+# Databases & backups
+*.dump
+*.sql
+*.sqlite3
+*.db
+backups/
+
+# Virtual environments & Python caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / frontend caches
+node_modules/
+
+# Build, static, media & test artifacts
+/staticfiles/
+/media/
+artifacts/
+
+# Temporary, logs & IDE files
+*.log
+*.tmp
+*.swp
+.DS_Store
+.vscode/

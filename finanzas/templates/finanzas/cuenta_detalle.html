@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Cuenta #{{ account.pk }} · XPET{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <p class="eyebrow mb-1">FINANZAS</p>
+    <h1 class="h2 mb-0">Cuenta por cobrar #{{ account.pk }}</h1>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'finanzas:cuentas' %}">Volver</a>
+    {% if account.saldo_pendiente > 0 %}
+    <a class="btn btn-primary" href="{% url 'finanzas:pago_cuenta' account.pk %}">
+      {% if account.contratacion_id %}Registrar pago completo{% else %}Registrar pago{% endif %}
+    </a>
+    {% endif %}
+  </div>
+</div>
+<div class="alert {% if account.estado == 'PAGADA' %}alert-success{% else %}alert-warning{% endif %}">
+  Estado: <strong>{{ account.get_estado_display }}</strong> · Origen: {{ account.concepto }}.
+</div>
+<div class="card mb-4">
+  <div class="card-body">
+    <dl class="detail-grid">
+      <dt>Propietario</dt><dd>{{ account.propietario.nombre }}</dd>
+      <dt>Mascota</dt><dd>{{ account.mascota.nombre }}</dd>
+      <dt>Concepto</dt><dd>{{ account.concepto }}</dd>
+      <dt>Fecha de generación</dt><dd>{{ account.fecha_generacion|date:'d/m/Y' }}</dd>
+      <dt>Importe total</dt><dd>Bs {{ account.importe_total|floatformat:2 }}</dd>
+      <dt>Importe pagado</dt><dd>Bs {{ account.importe_pagado|floatformat:2 }}</dd>
+      <dt>Saldo pendiente</dt><dd>Bs {{ account.saldo_pendiente|floatformat:2 }}</dd>
+    </dl>
+  </div>
+</div>
+<h2 class="h5">Historial de pagos</h2>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Fecha y hora</th><th>Importe</th><th>Distribución por medios</th><th></th></tr></thead>
+      <tbody>
+        {% for payment in account.pagos.all %}
+        <tr>
+          <td>{{ payment.fecha_pago|date:'d/m/Y H:i' }}</td>
+          <td>Bs {{ payment.importe|floatformat:2 }}</td>
+          <td>
+            {% for detail in payment.detalles_medio.all %}
+            <span class="badge text-bg-light border me-1">{{ detail.get_medio_display }}: Bs {{ detail.importe|floatformat:2 }}</span>
+            {% empty %}<span class="text-danger">Sin medios registrados</span>
+            {% endfor %}
+          </td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{% url 'finanzas:pago_detalle' payment.pk %}">Ver pago</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-center text-secondary py-4">Aún no hay pagos.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

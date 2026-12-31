@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Panel · XPET{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <p class="eyebrow mb-1">PANEL DE CONTROL</p>
+    <h1 class="h2 mb-0">Resumen del establecimiento</h1>
+  </div>
+  <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}">＋ Nueva cita</a>
+</div>
+
+<section aria-labelledby="actividad-dia-heading" class="mb-4">
+  <h2 id="actividad-dia-heading" class="visually-hidden">Actividad del día</h2>
+  <div class="row g-3">
+    <div class="col-12 col-sm-6 col-lg-3">
+      <a class="stat-card h-100" href="{% url 'propietarios:lista' %}">
+        <span class="stat-icon" aria-hidden="true">👤</span>
+        <span class="stat-label">Propietarios activos</span>
+        <strong>{{ propietarios_activos }}</strong>
+      </a>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <a class="stat-card h-100" href="{% url 'propietarios:mascotas' %}">
+        <span class="stat-icon" aria-hidden="true">🐕</span>
+        <span class="stat-label">Mascotas activas</span>
+        <strong>{{ mascotas_activas }}</strong>
+      </a>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <a class="stat-card h-100" href="{% url 'agenda:citas' %}">
+        <span class="stat-icon" aria-hidden="true">🗓️</span>
+        <span class="stat-label">Citas programadas hoy</span>
+        <strong>{{ citas_programadas_hoy }}</strong>
+      </a>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <a class="stat-card h-100" href="{% url 'agenda:atenciones' %}">
+        <span class="stat-icon" aria-hidden="true">✂️</span>
+        <span class="stat-label">Atenciones registradas hoy</span>
+        <strong>{{ atenciones_hoy }}</strong>
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="row g-4 align-items-start">
+  <section class="col-12 col-lg-8" aria-labelledby="proximas-citas-heading">
+    <div class="card h-100">
+      <div class="card-body p-0">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 p-md-4 border-bottom">
+          <div>
+            <p class="eyebrow mb-1">AGENDA</p>
+            <h2 id="proximas-citas-heading" class="h4 mb-0">Próximas citas</h2>
+          </div>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'agenda:citas' %}">Ver agenda</a>
+        </div>
+        {% if proximas_citas %}
+          <div class="list-group list-group-flush">
+            {% for cita in proximas_citas %}
+              <article class="list-group-item p-3 p-md-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between gap-3">
+                  <div class="flex-grow-1">
+                    <p class="fw-semibold text-success mb-1">{{ cita.fecha_hora|date:'D d/m/Y · H:i' }}</p>
+                    <h3 class="h5 mb-1">{{ cita.mascota.nombre }}</h3>
+                    <p class="text-secondary mb-2">Propietario: {{ cita.mascota.propietario.nombre }}</p>
+                    <p class="small mb-0">
+                      <span class="fw-semibold">Servicios:</span>
+                      {% for detalle in cita.detalles.all %}{{ detalle.servicio.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Sin servicios{% endfor %}
+                    </p>
+                  </div>
+                  <div class="d-flex flex-wrap align-items-start gap-2 flex-shrink-0">
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'agenda:cita_detalle' cita.pk %}">Ver cita</a>
+                    {% if cita.puede_atenderse and not cita.atencion %}
+                      <a class="btn btn-sm btn-primary" href="{% url 'agenda:atencion_nueva' cita.pk %}">Registrar atención</a>
+                    {% endif %}
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="p-4 p-md-5 text-center">
+            <h3 class="h5">No hay próximas citas programadas</h3>
+            <p class="text-secondary mb-3">Las nuevas citas aparecerán aquí en orden de horario.</p>
+            <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}">＋ Agendar una cita</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <aside class="col-12 col-lg-4" aria-labelledby="accesos-heading">
+    <div class="card">
+      <div class="card-body">
+        <p class="eyebrow mb-1">ACCESOS RÁPIDOS</p>
+        <h2 id="accesos-heading" class="h4 mb-3">Operaciones</h2>
+        <div class="d-grid gap-2">
+          <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}">＋ Nueva cita</a>
+          <a class="btn btn-outline-primary" href="{% url 'agenda:citas' %}">Abrir agenda</a>
+          <a class="btn btn-outline-primary" href="{% url 'agenda:atenciones' %}">Ver atenciones</a>
+          <a class="btn btn-outline-secondary" href="{% url 'propietarios:nuevo' %}">＋ Propietario</a>
+          <a class="btn btn-outline-secondary" href="{% url 'propietarios:mascota_nueva' %}">＋ Mascota</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+</div>
+{% endblock %}

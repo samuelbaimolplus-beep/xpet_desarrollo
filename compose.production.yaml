@@ -1,0 +1,128 @@
+name: xpet-production
+
+x-django-image: &django-image
+  image: xpet-django:production
+  build:
+    context: .
+    dockerfile: Dockerfile
+
+x-django-environment: &django-environment
+  DJANGO_DEBUG: ${DJANGO_DEBUG:?Set DJANGO_DEBUG in .env.production}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env.production}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?Set DJANGO_ALLOWED_HOSTS in .env.production}
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:?Set DJANGO_CSRF_TRUSTED_ORIGINS in .env.production}
+  DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-true}
+  DJANGO_SECURE_HSTS_SECONDS: ${DJANGO_SECURE_HSTS_SECONDS:-0}
+  DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS: ${DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS:-false}
+  DJANGO_SECURE_HSTS_PRELOAD: ${DJANGO_SECURE_HSTS_PRELOAD:-false}
+  DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-INFO}
+  POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.production}
+  POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.production}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+
+x-default-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:17.12-bookworm
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.production}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+    volumes:
+      - production_db_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  migrate:
+    <<: *django-image
+    restart: "no"
+    logging: *default-logging
+    environment: *django-environment
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+
+  web:
+    <<: *django-image
+    restart: unless-stopped
+    logging: *default-logging
+    environment: *django-environment
+    command:
+      - sh
+      - -c
+      - >-
+        python manage.py collectstatic --noinput &&
+        exec gunicorn config.wsgi:application --bind 0.0.0.0:8000
+        --workers $${WEB_CONCURRENCY:-3} --access-logfile - --error-logfile - --timeout 60
+    volumes:
+      - production_static:/app/staticfiles
+    expose:
+      - "8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          req=urllib.request.Request('http://127.0.0.1:8000/accounts/login/', headers={'Host':'app.example.com','X-Forwarded-Proto':'https'});
+          urllib.request.urlopen(req, timeout=3).read(1)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - backend
+      - app
+
+  nginx:
+    image: nginx:1.31.8-alpine3.24
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/xpet.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro
+      - production_static:/srv/static:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      - app
+      - edge
+
+volumes:
+  production_db_data:
+    name: xpet-production-db-data
+  production_static:
+    name: xpet-production-static-files
+
+networks:
+  backend:
+    internal: true
+  app:
+    internal: true
+  edge: {}

@@ -1,0 +1,104 @@
+@media (max-width: 767px) {
+  .cash-count-responsive {
+    overflow: visible;
+  }
+
+  .cash-count-table {
+    display: block;
+    width: 100%;
+  }
+
+  .cash-count-table thead {
+    display: none;
+  }
+
+  .cash-count-table tbody,
+  .cash-count-table tfoot {
+    display: block;
+  }
+
+  .cash-count-table tbody tr,
+  .cash-count-table tfoot tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 8px;
+    margin-bottom: 12px;
+    border: 1px solid #dce8e2;
+    border-radius: 9px;
+    overflow: hidden;
+  }
+
+  .cash-count-table tbody th,
+  .cash-count-table tfoot th {
+    grid-column: 1 / -1;
+    background: #f9fbfa;
+  }
+
+  .cash-count-table tbody td,
+  .cash-count-table tfoot td {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px !important;
+    overflow-wrap: anywhere;
+  }
+
+  .cash-count-table tbody td::before,
+  .cash-count-table tfoot td::before {
+    content: attr(data-label);
+    color: #60746f;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .cash-count-table .form-control {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.cash-report-stat {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.cash-report-stat strong {
+  font-size: 1.4rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 576px) {
+  .cash-report-stat {
+    padding: 14px;
+  }
+
+  .cash-report-stat strong {
+    font-size: 1.05rem;
+  }
+}
+
+@media print {
+  .app-nav,
+  .cash-report-controls,
+  .cash-report-actions,
+  .cash-report-back {
+    display: none !important;
+  }
+
+  .page-wrap {
+    max-width: none;
+    padding: 0;
+  }
+
+  .cash-report .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .cash-report .table-responsive {
+    overflow: visible;
+  }
+}

@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Agenda · XPET{% endblock %}
+{% block content %}
+<div class="agenda-heading">
+  <div>
+    <p class="eyebrow mb-1">AGENDA OPERATIVA</p>
+    <h1 class="h2 mb-0">Citas</h1>
+  </div>
+  <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}{% if view_mode != 'lista' %}?fecha={{ selected_date|date:'Y-m-d' }}{% endif %}">＋ Nueva cita</a>
+</div>
+
+<div class="agenda-toolbar card card-body">
+  <div class="agenda-view-tabs" aria-label="Vista de agenda">
+    <a class="{% if view_mode == 'dia' %}selected{% endif %}" href="?vista=dia&amp;fecha={{ selected_date|date:'Y-m-d' }}&amp;estado={{ state }}&amp;q={{ q|urlencode }}">Día</a>
+    <a class="{% if view_mode == 'semana' %}selected{% endif %}" href="?vista=semana&amp;fecha={{ selected_date|date:'Y-m-d' }}&amp;estado={{ state }}&amp;q={{ q|urlencode }}">Semana</a>
+    <a class="{% if view_mode == 'lista' %}selected{% endif %}" href="?vista=lista&amp;fecha={{ selected_date|date:'Y-m-d' }}&amp;estado={{ state }}&amp;q={{ q|urlencode }}">Lista</a>
+  </div>
+  {% if view_mode != 'lista' %}
+  <div class="agenda-date-nav">
+    <a class="btn btn-outline-secondary" href="?vista={{ view_mode }}&amp;fecha={{ previous_date|date:'Y-m-d' }}&amp;estado={{ state }}&amp;q={{ q|urlencode }}" aria-label="{% if view_mode == 'semana' %}Semana anterior{% else %}Día anterior{% endif %}">‹ <span class="d-none d-sm-inline">{% if view_mode == 'semana' %}Semana{% else %}Día{% endif %} anterior</span></a>
+    <a class="btn btn-outline-primary" href="?vista={{ view_mode }}&amp;fecha={% now 'Y-m-d' %}&amp;estado={{ state }}&amp;q={{ q|urlencode }}">Hoy</a>
+    <a class="btn btn-outline-secondary" href="?vista={{ view_mode }}&amp;fecha={{ next_date|date:'Y-m-d' }}&amp;estado={{ state }}&amp;q={{ q|urlencode }}"><span class="d-none d-sm-inline">{% if view_mode == 'semana' %}Semana{% else %}Día{% endif %} siguiente</span> ›</a>
+    <form method="get" class="agenda-date-picker">
+      <input type="hidden" name="vista" value="{{ view_mode }}">
+      <input type="hidden" name="estado" value="{{ state }}">
+      <input type="hidden" name="q" value="{{ q }}">
+      <label class="visually-hidden" for="agenda-fecha">Seleccionar fecha</label>
+      <input id="agenda-fecha" class="form-control" type="date" name="fecha" value="{{ selected_date|date:'Y-m-d' }}">
+      <button class="btn btn-outline-secondary">Ir</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<form class="search-bar agenda-filters mb-3" method="get">
+  <input type="hidden" name="vista" value="{{ view_mode }}">
+  <input type="hidden" name="fecha" value="{{ selected_date|date:'Y-m-d' }}">
+  <input class="form-control" name="q" value="{{ q }}" placeholder="Mascota, propietario o servicio" aria-label="Buscar citas">
+  <select class="form-select" name="estado" aria-label="Filtrar por estado">
+    <option value="todas" {% if state == 'todas' %}selected{% endif %}>Todos los estados</option>
+    <option value="PROGRAMADA" {% if state == 'PROGRAMADA' %}selected{% endif %}>Programadas</option>
+    <option value="ATENDIDA" {% if state == 'ATENDIDA' %}selected{% endif %}>Atendidas</option>
+    <option value="CANCELADA" {% if state == 'CANCELADA' %}selected{% endif %}>Canceladas</option>
+  </select>
+  <button class="btn btn-outline-secondary">Filtrar</button>
+</form>
+
+{% if view_mode == 'lista' %}
+  <div class="card table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Fecha y hora</th><th>Mascota</th><th>Propietario</th><th>Servicios</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for c in rows %}
+        <tr>
+          <td>{{ c.fecha_hora|date:'d/m/Y H:i' }}</td><td>{{ c.mascota.nombre }}</td><td>{{ c.mascota.propietario.nombre }}</td>
+          <td>{% for d in c.detalles.all %}{{ d.servicio.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          <td><span class="agenda-status agenda-status-{{ c.estado|lower }}">{{ c.get_estado_display }}</span></td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{% url 'agenda:cita_detalle' c.pk %}">Detalle</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="text-center py-5">No hay citas para esos filtros.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if rows.has_other_pages %}<nav class="mt-3" aria-label="Páginas de citas"><ul class="pagination justify-content-center">
+    {% if rows.has_previous %}<li class="page-item"><a class="page-link" href="?vista=lista&amp;fecha={{ selected_date|date:'Y-m-d' }}&amp;page={{ rows.previous_page_number }}&amp;estado={{ state }}&amp;q={{ q|urlencode }}">Anterior</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">{{ rows.number }} / {{ rows.paginator.num_pages }}</span></li>
+    {% if rows.has_next %}<li class="page-item"><a class="page-link" href="?vista=lista&amp;fecha={{ selected_date|date:'Y-m-d' }}&amp;page={{ rows.next_page_number }}&amp;estado={{ state }}&amp;q={{ q|urlencode }}">Siguiente</a></li>{% endif %}
+  </ul></nav>{% endif %}
+{% elif view_mode == 'dia' %}
+  <div class="agenda-date-title"><div><p class="eyebrow mb-1">VISTA DIARIA</p><h2 class="h3 mb-0">{{ selected_date|date:'l, j \d\e F Y' }}</h2></div><span class="agenda-count">{{ appointments|length }} cita{{ appointments|length|pluralize:'s' }}</span></div>
+  {% if has_unknown_duration %}<div class="alert alert-warning agenda-unknown" role="alert"><strong>Duración histórica desconocida.</strong> Hay una cita programada o atendida sin duración registrada. No se puede calcular su intervalo ni sugerir disponibilidad para esta fecha; revisa su historial antes de reservar.</div>{% endif %}
+  <section class="agenda-day-list" aria-label="Citas del día">
+    {% for c in appointments %}
+      {% if c.ocupa_horario and c.gap_antes %}<div class="agenda-gap {% if 'Conflicto' in c.gap_antes or 'No se puede' in c.gap_antes %}agenda-gap-warning{% endif %}"><span aria-hidden="true">↕</span> {{ c.gap_antes }}</div>{% endif %}
+      <article class="agenda-event agenda-event-{{ c.estado|lower }}">
+        <div class="agenda-event-time"><strong>{{ c.fecha_hora|date:'H:i' }}</strong><span>inicio</span></div>
+        <div class="agenda-event-main">
+          <div class="agenda-event-heading"><h3>{{ c.mascota.nombre }}</h3><span class="agenda-status agenda-status-{{ c.estado|lower }}">{{ c.get_estado_display }}</span></div>
+          <p class="agenda-event-owner">Propietario: {{ c.mascota.propietario.nombre }}</p>
+          <ul class="agenda-services">{% for d in c.detalles.all %}<li>{{ d.servicio.nombre }}</li>{% empty %}<li>Sin detalles de servicio</li>{% endfor %}</ul>
+          <div class="agenda-duration-row">
+            {% if c.duracion_minutos %}
+              <span class="agenda-duration-track" aria-label="Duración estimada: {{ c.duracion_minutos }} minutos"><span style="width:{{ c.duracion_minutos }}px"></span></span>
+              <span>{{ c.duracion_minutos }} min</span><span class="agenda-end-time">Fin estimado: {{ c.fin_estimado|date:'H:i' }}</span>
+            {% else %}<span class="agenda-duration-unknown">Duración no disponible</span>{% endif %}
+            {% if not c.ocupa_horario %}<span class="text-secondary">No ocupa disponibilidad</span>{% endif %}
+          </div>
+        </div>
+        <div class="agenda-event-actions"><a class="btn btn-sm btn-outline-primary" href="{% url 'agenda:cita_detalle' c.pk %}">Detalle</a>{% if c.puede_atenderse %}<a class="btn btn-sm btn-primary" href="{% url 'agenda:atencion_nueva' c.pk %}">Registrar atención</a>{% endif %}</div>
+      </article>
+    {% empty %}
+      <div class="agenda-empty card"><div class="agenda-empty-icon" aria-hidden="true">▦</div><h3 class="h5">No hay citas para mostrar</h3><p class="mb-3">No encontramos citas para esta fecha y filtros.</p><a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}?fecha={{ selected_date|date:'Y-m-d' }}">Crear cita para esta fecha</a></div>
+    {% endfor %}
+  </section>
+{% else %}
+  <div class="agenda-date-title"><div><p class="eyebrow mb-1">VISTA SEMANAL</p><h2 class="h3 mb-0">{{ week_start|date:'j \d\e F' }} – {{ week_end|date:'j \d\e F Y' }}</h2></div><span class="agenda-count">7 días</span></div>
+  <section class="agenda-week-grid" aria-label="Días de la semana">
+    {% for day in week_days %}
+      <article class="agenda-week-day {% if day.is_selected %}agenda-week-day-selected{% endif %}">
+        <a class="agenda-week-day-link" href="?vista=dia&amp;fecha={{ day.date|date:'Y-m-d' }}&amp;estado={{ state }}&amp;q={{ q|urlencode }}"><span>{{ day.date|date:'D' }}</span><strong>{{ day.date|date:'j' }}</strong><small>{{ day.programadas }} prog. · {{ day.atendidas }} atend.</small></a>
+        {% if day.has_unknown_duration %}<span class="agenda-week-warning" title="Hay una duración histórica desconocida">Revisar duración</span>{% endif %}
+        <div class="agenda-week-events">
+          {% for c in day.appointments %}
+            <a class="agenda-week-event agenda-week-event-{{ c.estado|lower }}" href="{% url 'agenda:cita_detalle' c.pk %}"><strong>{{ c.fecha_hora|date:'H:i' }}</strong> · {{ c.mascota.nombre }}{% if c.duracion_minutos %}<small>{{ c.duracion_minutos }} min · fin {{ c.fin_estimado|date:'H:i' }}</small>{% else %}<small>Duración desconocida</small>{% endif %}</a>
+          {% empty %}<p class="agenda-week-empty">Sin citas</p>{% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% endif %}
+{% endblock %}

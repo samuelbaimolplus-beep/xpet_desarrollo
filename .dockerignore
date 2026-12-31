@@ -1,0 +1,13 @@
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.git/
+.pytest_cache/
+staticfiles/
+media/
+*.sqlite3
+deploy/nginx/certs/
+backups/

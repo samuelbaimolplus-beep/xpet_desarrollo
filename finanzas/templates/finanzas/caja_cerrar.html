@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load l10n static %}
+{% block title %}Cerrar caja · XPET{% endblock %}
+{% block extra_css %}<link href="{% static 'finanzas/caja.css' %}?v=2" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <p class="eyebrow mb-1">CAJA</p>
+  <h1 class="h2">Cerrar {{ session.caja.nombre }}</h1>
+  <p class="text-secondary">Sesión #{{ session.pk }}</p>
+</div>
+<div class="alert alert-info">
+  Saldo esperado total: <strong>Bs {{ balances.total|floatformat:2 }}</strong>.
+  El arqueo se registra por separado para cada medio.
+</div>
+<div class="card form-card">
+  <div class="card-body p-4">
+    <form method="post" data-cash-count-form>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="table-responsive cash-count-responsive">
+        <table class="table align-middle cash-count-table">
+          <thead>
+            <tr><th>Medio</th><th>Saldo esperado</th><th>Saldo contado/verificado</th><th>Diferencia</th><th>Resultado</th></tr>
+          </thead>
+          <tbody>
+            <tr data-arqueo-row data-medio="EFECTIVO" data-esperado="{{ expected_by_medium.EFECTIVO|unlocalize }}">
+              <th scope="row">Efectivo</th>
+              <td data-label="Saldo esperado">Bs {{ expected_by_medium.EFECTIVO|floatformat:2 }}</td>
+              <td data-label="Saldo contado">{{ form.contado_efectivo }}{% for error in form.contado_efectivo.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</td>
+              <td data-label="Diferencia" data-difference>Sin registrar</td><td data-label="Resultado" data-status>Completa el arqueo</td>
+            </tr>
+            <tr data-arqueo-row data-medio="QR" data-esperado="{{ expected_by_medium.QR|unlocalize }}">
+              <th scope="row">QR</th>
+              <td data-label="Saldo esperado">Bs {{ expected_by_medium.QR|floatformat:2 }}</td>
+              <td data-label="Saldo contado">{{ form.contado_qr }}{% for error in form.contado_qr.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</td>
+              <td data-label="Diferencia" data-difference>Sin registrar</td><td data-label="Resultado" data-status>Completa el arqueo</td>
+            </tr>
+            <tr data-arqueo-row data-medio="TRANSFERENCIA" data-esperado="{{ expected_by_medium.TRANSFERENCIA|unlocalize }}">
+              <th scope="row">Transferencia</th>
+              <td data-label="Saldo esperado">Bs {{ expected_by_medium.TRANSFERENCIA|floatformat:2 }}</td>
+              <td data-label="Saldo contado">{{ form.contado_transferencia }}{% for error in form.contado_transferencia.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</td>
+              <td data-label="Diferencia" data-difference>Sin registrar</td><td data-label="Resultado" data-status>Completa el arqueo</td>
+            </tr>
+            <tr data-arqueo-row data-medio="TARJETA" data-esperado="{{ expected_by_medium.TARJETA|unlocalize }}">
+              <th scope="row">Tarjeta</th>
+              <td data-label="Saldo esperado">Bs {{ expected_by_medium.TARJETA|floatformat:2 }}</td>
+              <td data-label="Saldo contado">{{ form.contado_tarjeta }}{% for error in form.contado_tarjeta.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</td>
+              <td data-label="Diferencia" data-difference>Sin registrar</td><td data-label="Resultado" data-status>Completa el arqueo</td>
+            </tr>
+            <tr data-arqueo-row data-medio="OTRO" data-esperado="{{ expected_by_medium.OTRO|unlocalize }}">
+              <th scope="row">Otro</th>
+              <td data-label="Saldo esperado">Bs {{ expected_by_medium.OTRO|floatformat:2 }}</td>
+              <td data-label="Saldo contado">{{ form.contado_otro }}{% for error in form.contado_otro.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</td>
+              <td data-label="Diferencia" data-difference>Sin registrar</td><td data-label="Resultado" data-status>Completa el arqueo</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="fw-semibold">
+              <th>Total</th>
+              <td data-label="Saldo esperado" id="total-expected">Bs {{ balances.total|floatformat:2 }}</td>
+              <td data-label="Saldo contado" id="total-counted">Bs 0,00</td>
+              <td data-label="Diferencia" id="total-difference">Sin registrar</td>
+              <td data-label="Resultado" id="overall-status" aria-live="polite">Completa todos los medios</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.observaciones.id_for_label }}">{{ form.observaciones.label }}</label>
+        {{ form.observaciones }}
+        {% for error in form.observaciones.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-primary btn-lg" data-confirm="¿Cerrar esta sesión de caja?">Cerrar caja</button>
+        <a class="btn btn-outline-secondary btn-lg" href="{% url 'finanzas:sesion_detalle' session.pk %}">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+<script src="{% static 'finanzas/caja.js' %}"></script>
+{% endblock %}

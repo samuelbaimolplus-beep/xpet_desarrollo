@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Nueva cita · XPET{% endblock %}
+{% block content %}
+<p class="eyebrow">AGENDA</p>
+<h1 class="h2">Programar cita</h1>
+{% if agenda_date %}<div class="alert alert-info">Fecha elegida en la agenda: <strong>{{ agenda_date|date:'l, j \d\e F Y' }}</strong>.</div>{% endif %}
+<form method="post" class="card card-body gap-3" novalidate data-disponibilidad-url="{% url 'agenda:cita_disponibilidad' %}">
+  {% csrf_token %}
+  {% if form.errors %}
+    <div class="alert alert-danger mb-0" role="alert">
+      <strong>No se pudo guardar la cita.</strong> Revisa los errores indicados en el formulario.
+    </div>
+  {% endif %}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    {% if field.name != 'fecha_hora' %}
+    <div>
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}{{ field.errors }}
+      {% if field.name == 'hora_reserva' %}{{ form.fecha_hora.errors }}{% endif %}
+      {% if field.name == 'sesion' %}<div class="form-text">La contratación y la sesión deben seleccionarse juntas. La sesión se reserva, pero no se consume hasta registrar la atención.</div>{% endif %}
+    </div>
+    {% endif %}
+  {% endfor %}
+  <section class="availability-panel" id="availability-panel" aria-labelledby="availability-title" aria-live="polite" hidden>
+    <div class="availability-heading">
+      <div>
+        <h2 class="h5 mb-1" id="availability-title">Disponibilidad de la fecha</h2>
+        <p class="text-secondary small mb-0">Se aplica un margen de 5 minutos. Solo se sugieren huecos entre citas; no hay horarios comerciales configurados.</p>
+      </div>
+    </div>
+    <div class="alert alert-info py-2 mb-3" id="availability-message" role="status">Selecciona una fecha para consultar la agenda.</div>
+    <div class="availability-hour-result" id="availability-hour-result" role="status" hidden></div>
+    <div class="availability-columns">
+      <div>
+        <h3 class="h6">Citas del día</h3>
+        <ul class="availability-appointments" id="availability-appointments"></ul>
+      </div>
+      <div>
+        <h3 class="h6">Intervalos entre citas</h3>
+        <ul class="availability-gaps" id="availability-gaps"></ul>
+      </div>
+    </div>
+  </section>
+  {{ form.fecha_hora }}
+  <div class="cita-submit-actions">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="submit" class="btn btn-primary" data-submit-cita>Guardar cita</button>
+      <a class="btn btn-outline-secondary" href="{% url 'agenda:citas' %}{% if agenda_date %}?fecha={{ agenda_date|date:'Y-m-d' }}{% endif %}">Cancelar</a>
+    </div>
+    <div class="cita-submit-feedback text-danger small mt-2" id="submit-availability-feedback" role="status" aria-live="polite" hidden></div>
+  </div>
+</form>
+<script src="{% static 'agenda/disponibilidad.js' %}?v=20261230-2"></script>
+{% endblock %}

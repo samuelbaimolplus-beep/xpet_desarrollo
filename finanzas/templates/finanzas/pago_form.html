@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load l10n static %}
+{% block title %}{{ titulo }} · XPET{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <p class="eyebrow mb-1">FINANZAS</p>
+  <h1 class="h2">{{ titulo }}</h1>
+</div>
+<div class="alert alert-info">
+  Origen: {{ tipo_origen }} · saldo pendiente: <strong>Bs {{ saldo|floatformat:2 }}</strong>.
+  {% if pago_completo %}Debe pagarse en una sola operación.{% else %}Puedes registrar pagos parciales, sin exceder el saldo.{% endif %}
+</div>
+<form method="post" novalidate id="payment-form">
+  {% csrf_token %}
+  {{ form.idempotencia }}
+  <div class="card mb-3">
+    <div class="card-body">
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% if not form.fields.sesion_caja.queryset.exists %}<div class="alert alert-warning">Abre una sesión de caja antes de registrar pagos.</div>{% endif %}
+      <div class="row g-3">
+        {% for field in form.visible_fields %}
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h5">Distribución del pago</h2>
+      <p class="text-secondary">La suma de los medios debe coincidir exactamente con el importe. Cada medio genera un ingreso de caja.</p>
+      <div id="payment-lines" data-balance="{{ saldo|unlocalize }}">
+        <div data-lines>
+          {% for line in formset %}
+          <div class="line-item row g-2 align-items-end border-top pt-3 mt-3" data-payment-line>
+            {% for hidden in line.hidden_fields %}{{ hidden }}{% endfor %}
+            <div class="col-12 col-md-5">
+              <label class="form-label" for="{{ line.medio.id_for_label }}">{{ line.medio.label }}</label>
+              {{ line.medio }}
+              {% for error in line.medio.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-5">
+              <label class="form-label" for="{{ line.importe.id_for_label }}">{{ line.importe.label }}</label>
+              {{ line.importe }}
+              {% for error in line.importe.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-2">
+              <button type="button" class="btn btn-outline-danger w-100" data-remove-medium aria-label="Eliminar medio de pago">🗑 Eliminar</button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}<div class="alert alert-danger mt-3">{{ formset.non_form_errors }}</div>{% endif %}
+        <template data-empty-form>
+          {% with line=formset.empty_form %}
+          <div class="line-item row g-2 align-items-end border-top pt-3 mt-3" data-payment-line>
+            {% for hidden in line.hidden_fields %}{{ hidden }}{% endfor %}
+            <div class="col-12 col-md-5">
+              <label class="form-label" for="{{ line.medio.id_for_label }}">{{ line.medio.label }}</label>
+              {{ line.medio }}
+            </div>
+            <div class="col-12 col-md-5">
+              <label class="form-label" for="{{ line.importe.id_for_label }}">{{ line.importe.label }}</label>
+              {{ line.importe }}
+            </div>
+            <div class="col-12 col-md-2">
+              <button type="button" class="btn btn-outline-danger w-100" data-remove-medium aria-label="Eliminar medio de pago">🗑 Eliminar</button>
+            </div>
+          </div>
+          {% endwith %}
+        </template>
+        <button type="button" class="btn btn-outline-primary mt-3" data-add-medium="payment-lines">＋ Agregar medio</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-12 col-md-4"><span class="text-secondary">Saldo pendiente</span><strong class="d-block">Bs {{ saldo|floatformat:2 }}</strong></div>
+        <div class="col-12 col-md-4"><span class="text-secondary">Importe del pago</span><strong class="d-block" data-payment-amount>Bs 0.00</strong></div>
+        <div class="col-12 col-md-4"><span class="text-secondary">Total distribuido</span><strong class="d-block" data-distributed-total>Bs 0.00</strong></div>
+      </div>
+      <p class="alert alert-secondary mt-3 mb-0" data-distribution-status role="status" aria-live="polite">Ingresa el importe y distribúyelo entre los medios.</p>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <button class="btn btn-primary btn-lg" type="submit">Registrar pago</button>
+    <a class="btn btn-outline-secondary btn-lg" href="{% if tipo_origen == 'venta' %}{% url 'inventario:venta_detalle' origen.pk %}{% else %}{% url 'finanzas:cuenta_detalle' origen.pk %}{% endif %}">Cancelar</a>
+  </div>
+</form>
+<script src="{% static 'finanzas/medios.js' %}?v=20261230-3"></script>
+{% endblock %}

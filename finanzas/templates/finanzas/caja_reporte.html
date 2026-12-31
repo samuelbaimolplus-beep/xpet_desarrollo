@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Reporte diario de caja · XPET{% endblock %}
+{% block extra_css %}<link href="{% static 'finanzas/caja.css' %}?v=2" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="cash-report">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <p class="eyebrow mb-1">CAJA</p>
+    <h1 class="h2 mb-0">Reporte diario</h1>
+  </div>
+  <a class="btn btn-outline-secondary cash-report-back" href="{% url 'finanzas:caja' %}">Volver a Caja</a>
+</div>
+
+<form method="get" class="card card-body mb-3 cash-report-controls">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-sm-6 col-md-4">
+      <label class="form-label" for="{{ form.fecha.id_for_label }}">{{ form.fecha.label }}</label>
+      {{ form.fecha }}
+      {% for error in form.fecha.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-auto"><button class="btn btn-primary">Consultar</button></div>
+    {% if reporte %}
+      <div class="col-auto"><a class="btn btn-outline-secondary" href="?fecha={{ fecha_anterior|date:'Y-m-d' }}">Día anterior</a></div>
+      <div class="col-auto"><a class="btn btn-outline-secondary" href="?fecha={{ fecha_siguiente|date:'Y-m-d' }}">Día siguiente</a></div>
+    {% endif %}
+  </div>
+</form>
+
+{% if reporte %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h4 mb-0">{{ reporte.fecha|date:'d/m/Y' }}</h2>
+    <div class="d-flex flex-wrap gap-2 cash-report-actions">
+      <a class="btn btn-outline-primary" href="{% url 'finanzas:caja_reporte_pdf' %}?fecha={{ reporte.fecha|date:'Y-m-d' }}">Exportar PDF</a>
+      <a class="btn btn-outline-primary" href="{% url 'finanzas:caja_reporte_excel' %}?fecha={{ reporte.fecha|date:'Y-m-d' }}">Exportar Excel</a>
+      <button class="btn btn-outline-secondary" type="button" onclick="window.print()">Imprimir</button>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="stat-card cash-report-stat"><span class="stat-label">Saldo de apertura</span><strong>Bs {{ reporte.total_apertura|floatformat:2 }}</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card cash-report-stat"><span class="stat-label">Ventas brutas (productos)</span><strong>Bs {{ reporte.ventas_brutas|floatformat:2 }}</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card cash-report-stat"><span class="stat-label">Ventas netas (productos)</span><strong>Bs {{ reporte.ventas_netas|floatformat:2 }}</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card cash-report-stat"><span class="stat-label">Pagos registrados</span><strong>Bs {{ reporte.total_pagos_registrados|floatformat:2 }}</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card cash-report-stat"><span class="stat-label">Ingresos recibidos</span><strong>Bs {{ reporte.total_ingresos|floatformat:2 }}</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card cash-report-stat"><span class="stat-label">Egresos</span><strong>Bs {{ reporte.total_egresos|floatformat:2 }}</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card cash-report-stat"><span class="stat-label">Saldo esperado</span><strong>Bs {{ reporte.saldo_esperado|floatformat:2 }}</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card cash-report-stat"><span class="stat-label">Operaciones (ventas + atenciones)</span><strong>{{ reporte.operaciones }}</strong></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card cash-report-stat"><span class="stat-label">Ticket promedio de productos</span><strong>{% if reporte.ticket_promedio != None %}Bs {{ reporte.ticket_promedio|floatformat:2 }}{% else %}—{% endif %}</strong></div></div>
+  </div>
+
+  <div class="alert alert-info">
+    Descuentos: Bs {{ reporte.descuentos|floatformat:2 }}. El modelo de ventas no registra descuentos ni anulaciones.
+    Servicios acordados en atenciones: Bs {{ reporte.servicios_acordados|floatformat:2 }}.
+    Cuentas por cobrar generadas en esta fecha: Bs {{ reporte.cuentas_generadas_total|floatformat:2 }} (pagado hoy: Bs {{ reporte.cuentas_pagadas_hasta_fecha|floatformat:2 }}; pendiente de hoy: Bs {{ reporte.cuentas_saldo_pendiente|floatformat:2 }}).
+    <strong>Cartera acumulada a esta fecha:</strong> generada Bs {{ reporte.cartera_generada_acumulada|floatformat:2 }}; pagada acumulada Bs {{ reporte.cartera_pagada_acumulada|floatformat:2 }}; <strong>saldo pendiente acumulado Bs {{ reporte.cartera_saldo_pendiente_acumulado|floatformat:2 }}</strong>.
+    Cobros recibidos en esta fecha sobre cuentas por cobrar: Bs {{ reporte.cobros_cuentas_del_dia_total|floatformat:2 }} (informativo; ya están incluidos en los ingresos de caja).
+    Las cuentas por cobrar no se suman a los ingresos recibidos ni representan dinero disponible en caja.
+  </div>
+
+  <h2 class="h5">Dinero por medio de pago</h2>
+  <div class="card mb-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Medio</th><th>Saldo apertura</th><th>Pagos registrados</th><th>Ingresos recibidos</th><th>Egresos</th><th>Saldo esperado</th></tr></thead>
+        <tbody>
+          {% for line in reporte.por_medio %}
+            <tr><th scope="row">{{ line.etiqueta }}</th><td>Bs {{ line.apertura|floatformat:2 }}</td><td>Bs {{ line.pagos_registrados|floatformat:2 }}</td><td>Bs {{ line.ingresos|floatformat:2 }}</td><td>Bs {{ line.egresos|floatformat:2 }}</td><td>Bs {{ line.esperado|floatformat:2 }}</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr class="fw-semibold"><th>Total</th><td>Bs {{ reporte.total_apertura|floatformat:2 }}</td><td>Bs {{ reporte.total_pagos_registrados|floatformat:2 }}</td><td>Bs {{ reporte.total_ingresos|floatformat:2 }}</td><td>Bs {{ reporte.total_egresos|floatformat:2 }}</td><td>Bs {{ reporte.saldo_esperado|floatformat:2 }}</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="h5">Productos vendidos</h2>
+  <div class="card mb-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Venta</th><th>Estado</th><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr></thead>
+        <tbody>
+          {% for row in reporte.productos %}
+            <tr><td>#{{ row.venta_id }}</td><td>{{ row.estado }}</td><td>{{ row.producto }}</td><td>{{ row.cantidad }}</td><td>Bs {{ row.precio_unitario|floatformat:2 }}</td><td>Bs {{ row.subtotal|floatformat:2 }}</td></tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-3">Sin productos vendidos en esta fecha.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="h5">Servicios realizados</h2>
+  <div class="card mb-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Atención</th><th>Fecha y hora</th><th>Servicios</th><th>Cantidad</th><th>Cobertura</th><th>Importe acordado por sesión</th></tr></thead>
+        <tbody>
+          {% for row in reporte.atenciones %}
+            <tr><td>#{{ row.atencion_id }}</td><td>{{ row.fecha|date:'d/m/Y H:i' }}</td><td>{{ row.servicios|default:'Sin detalle de servicio' }}</td><td>{{ row.cantidad }}</td><td>{{ row.cobertura }}</td><td>Bs {{ row.importe_sesion|floatformat:2 }}</td></tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-3">Sin atenciones en esta fecha.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="h5">Cuentas por cobrar generadas en esta fecha (separadas del efectivo)</h2>
+  <div class="card mb-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Cuenta</th><th>Origen</th><th>Importe total</th><th>Pagado</th><th>Saldo pendiente</th><th>Estado</th></tr></thead>
+        <tbody>
+          {% for row in reporte.cuentas %}
+            <tr><td><a href="{% url 'finanzas:cuenta_detalle' row.id %}">#{{ row.id }}</a></td><td>{{ row.concepto }}</td><td>Bs {{ row.importe_total|floatformat:2 }}</td><td>Bs {{ row.importe_pagado|floatformat:2 }}</td><td>Bs {{ row.saldo_pendiente|floatformat:2 }}</td><td>{{ row.estado }}</td></tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-3">Sin cuentas generadas en esta fecha.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="h5">Cartera pendiente acumulada a esta fecha (no es dinero disponible)</h2>
+  <div class="card mb-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Cuenta</th><th>Fecha generación</th><th>Origen</th><th>Importe total</th><th>Pagado acumulado</th><th>Saldo pendiente</th><th>Estado</th></tr></thead>
+        <tbody>
+          {% for row in reporte.cartera_pendiente %}
+            <tr><td><a href="{% url 'finanzas:cuenta_detalle' row.id %}">#{{ row.id }}</a></td><td>{{ row.fecha_generacion|date:'d/m/Y' }}</td><td>{{ row.concepto }}</td><td>Bs {{ row.importe_total|floatformat:2 }}</td><td>Bs {{ row.importe_pagado|floatformat:2 }}</td><td>Bs {{ row.saldo_pendiente|floatformat:2 }}</td><td>{{ row.estado }}</td></tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-secondary py-3">Sin cartera pendiente acumulada a esta fecha.</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr class="fw-semibold"><th colspan="3">Total cartera acumulada hasta {{ reporte.fecha|date:'d/m/Y' }}</th><td>Bs {{ reporte.cartera_generada_acumulada|floatformat:2 }}</td><td>Bs {{ reporte.cartera_pagada_acumulada|floatformat:2 }}</td><td>Bs {{ reporte.cartera_saldo_pendiente_acumulado|floatformat:2 }}</td><td></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="h5">Cobros del día sobre cuentas por cobrar (informativo · incluidos en ingresos de caja)</h2>
+  <div class="card mb-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Pago</th><th>Fecha y hora</th><th>Cuenta</th><th>Origen</th><th>Fecha cuenta</th><th>Medios</th><th>Importe</th></tr></thead>
+        <tbody>
+          {% for row in reporte.cobros_cuentas_del_dia %}
+            <tr><td><a href="{% url 'finanzas:pago_detalle' row.pago_id %}">#{{ row.pago_id }}</a></td><td>{{ row.fecha|date:'d/m/Y H:i' }}</td><td><a href="{% url 'finanzas:cuenta_detalle' row.cuenta_id %}">#{{ row.cuenta_id }}</a></td><td>{{ row.concepto }}</td><td>{{ row.fecha_generacion_cuenta|date:'d/m/Y' }}</td><td>{{ row.medios }}</td><td>Bs {{ row.importe|floatformat:2 }}</td></tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-secondary py-3">Sin cobros de cuentas por cobrar en esta fecha.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="h5">Movimientos de caja</h2>
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Fecha y hora</th><th>Caja / sesión</th><th>Tipo</th><th>Descripción</th><th>Medio</th><th>Importe</th></tr></thead>
+        <tbody>
+          {% for row in reporte.movimientos %}
+            <tr><td>{{ row.fecha|date:'d/m/Y H:i' }}</td><td>{{ row.sesion.caja.nombre }} · #{{ row.sesion_id }}</td><td>{{ row.get_tipo_movimiento_display }}</td><td>{{ row.descripcion_reporte }}</td><td>{{ row.get_medio_display }}</td><td>Bs {{ row.importe|floatformat:2 }}</td></tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-3">Sin movimientos en esta fecha.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

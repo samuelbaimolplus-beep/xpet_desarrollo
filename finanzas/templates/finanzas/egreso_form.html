@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Registrar egreso · XPET{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <p class="eyebrow mb-1">CAJA</p>
+  <h1 class="h2">Registrar egreso</h1>
+  <p class="text-secondary">{{ session.caja.nombre }} · sesión abierta #{{ session.pk }}</p>
+</div>
+<div class="card form-card">
+  <div class="card-body p-4">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="{{ form.medio.id_for_label }}">{{ form.medio.label }}</label>
+          {{ form.medio }}
+          {% for error in form.medio.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          <div class="form-text" data-egress-available aria-live="polite"></div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="{{ form.importe.id_for_label }}">{{ form.importe.label }}</label>
+          {{ form.importe }}
+          {% for error in form.importe.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="{{ form.descripcion.id_for_label }}">{{ form.descripcion.label }}</label>
+          {{ form.descripcion }}
+          {% for error in form.descripcion.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-primary btn-lg">Guardar egreso</button>
+        <a class="btn btn-outline-secondary btn-lg" href="{% url 'finanzas:sesion_detalle' session.pk %}">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+{{ balances_por_medio|json_script:"cash-balances" }}
+<script src="{% static 'finanzas/egreso.js' %}"></script>
+{% endblock %}

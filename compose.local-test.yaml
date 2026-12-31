@@ -1,0 +1,11 @@
+services:
+  nginx:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+
+volumes:
+  production_db_data:
+    name: xpet-local-test-db-data
+  production_static:
+    name: xpet-local-test-static-files

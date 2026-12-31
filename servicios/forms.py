@@ -19,8 +19,8 @@ class PromocionForm(forms.ModelForm):
         widgets = {
             "descripcion": forms.Textarea(attrs={"rows": 2}),
             "condiciones": forms.Textarea(attrs={"rows": 3}),
-            "fecha_inicio": forms.DateInput(attrs={"type": "date"}),
-            "fecha_fin": forms.DateInput(attrs={"type": "date"}),
+            "fecha_inicio": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "autocomplete": "off"}),
+            "fecha_fin": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "autocomplete": "off"}),
             "servicios": forms.CheckboxSelectMultiple(),
             "activo": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
@@ -46,6 +46,8 @@ class PaqueteForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
             if name not in {"servicios", "activo"}: field.widget.attrs["class"] = "form-control"
+        self.fields["cantidad_sesiones"].required = False
+        self.fields["intervalo_dias"].required = False
         data = self.data or None
         modalidad = data.get(self.add_prefix("modalidad")) if data else getattr(self.instance, "modalidad", None)
         fixed = {Paquete.SEMANAL: (4, 7), Paquete.QUINCENAL: (2, 15)}.get(modalidad)
@@ -72,7 +74,10 @@ class ContratacionForm(forms.Form):
     propietario = forms.ModelChoiceField(queryset=Propietario.objects.filter(activo=True).order_by("nombre"))
     mascota = forms.ModelChoiceField(queryset=Mascota.objects.filter(activo=True).select_related("propietario").order_by("nombre"))
     paquete = forms.ModelChoiceField(queryset=Paquete.objects.filter(activo=True).order_by("nombre"))
-    fecha_referencia = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}), initial=timezone.localdate)
+    fecha_referencia = forms.DateField(
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "autocomplete": "off"}),
+        initial=timezone.localdate,
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -8,6 +8,19 @@ from .contrataciones import registrar_contratacion
 from .forms import ContratacionForm
 from .models import Contratacion
 
+def _parse_positive_id(value):
+    raw = (value or "").strip()
+    if not raw.isascii():
+        return None
+    try:
+        parsed = int(raw)
+    except ValueError:
+        return None
+    if parsed <= 0 or parsed > 9_223_372_036_854_775_807:
+        return None
+    return parsed
+
+
 @login_required
 def contrataciones_lista(request):
     q = request.GET.get("q", "").strip()
@@ -16,10 +29,12 @@ def contrataciones_lista(request):
     if q:
         rows = rows.filter(Q(propietario__nombre__icontains=q) | Q(mascota__nombre__icontains=q) | Q(paquete__nombre__icontains=q))
     if estado != "todos": rows = rows.filter(estado=estado)
-    propietario_id = request.GET.get("propietario")
-    mascota_id = request.GET.get("mascota")
-    if propietario_id: rows = rows.filter(propietario_id=propietario_id)
-    if mascota_id: rows = rows.filter(mascota_id=mascota_id)
+    propietario_raw = request.GET.get("propietario", "").strip()
+    mascota_raw = request.GET.get("mascota", "").strip()
+    propietario_id = _parse_positive_id(propietario_raw)
+    mascota_id = _parse_positive_id(mascota_raw)
+    if propietario_id is not None: rows = rows.filter(propietario_id=propietario_id)
+    if mascota_id is not None: rows = rows.filter(mascota_id=mascota_id)
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(request, "servicios/contrataciones_lista.html", {"rows": page, "q": q, "estado": estado, "estado_choices": Contratacion.ESTADOS, "propietario_id": propietario_id, "mascota_id": mascota_id})
 

@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.db import IntegrityError, transaction
 from django.urls import reverse
+from django.utils import timezone
 from .forms import PaqueteForm
 from .models import Contratacion, Paquete, Promocion, Servicio, Sesion
 from .contrataciones import perder_sesion, registrar_contratacion, utilizar_sesion
@@ -275,3 +276,60 @@ class ContratacionesSesionesTests(TestCase):
         contract.refresh_from_db()
         self.assertEqual(contract.modalidad_contratada, Paquete.SEMANAL)
         self.assertEqual(contract.intervalo_dias_contratado, 7)
+
+    def test_filtros_get_no_numericos_en_contrataciones_no_dan_500(self):
+        contract = self.register()
+        for params in (
+            {"propietario": "abc", "mascota": "xyz"},
+            {"propietario": "²", "mascota": "²"},
+            {"propietario": "-1", "mascota": "0"},
+            {"propietario": "99999999999999999999999999", "mascota": "³"},
+        ):
+            with self.subTest(params=params):
+                resp = self.client.get(reverse("servicios:contrataciones"), params)
+                self.assertEqual(resp.status_code, 200)
+                self.assertContains(resp, "Nube")
+
+        valid_resp = self.client.get(reverse("servicios:contrataciones"), {
+            "propietario": str(self.owner.pk), "mascota": str(self.pet.pk),
+        })
+        self.assertEqual(valid_resp.status_code, 200)
+        self.assertEqual([c.pk for c in valid_resp.context["rows"]], [contract.pk])
+
+        non_matching = self.client.get(reverse("servicios:contrataciones"), {
+            "propietario": str(self.owner.pk + 9999),
+        })
+        self.assertEqual(non_matching.status_code, 200)
+        self.assertEqual(len(non_matching.context["rows"]), 0)
+
+    def test_formularios_promocion_contratacion_fechas_iso_y_paquete_nuevo_sin_campos_readonly(self):
+        promo = Promocion.objects.create(
+            nombre="Promo ISO", tipo_promocion="2x1",
+            fecha_inicio=date(2026, 12, 1), fecha_fin=date(2026, 12, 31),
+        )
+        promo_resp = self.client.get(reverse("servicios:promocion_editar", args=[promo.pk]))
+        self.assertEqual(promo_resp.status_code, 200)
+        self.assertContains(promo_resp, 'value="2026-12-01"')
+        self.assertContains(promo_resp, 'value="2026-12-31"')
+        self.assertNotContains(promo_resp, 'value="01/12/2026"')
+
+        today = timezone.localdate()
+        contr_resp = self.client.get(reverse("servicios:contratacion_nueva"))
+        self.assertEqual(contr_resp.status_code, 200)
+        self.assertContains(contr_resp, f'value="{today.isoformat()}"')
+
+        # Creating a new package without manually posting readonly fields succeeds
+        pkg_resp = self.client.post(reverse("servicios:paquete_nuevo"), {
+            "nombre": "Plan Quincenal Nuevo",
+            "descripcion": "Dos baños",
+            "modalidad": Paquete.QUINCENAL,
+            "cantidad_sesiones": "",
+            "intervalo_dias": "",
+            "precio": "150.00",
+            "servicios": [self.service.pk],
+            "activo": "on",
+        })
+        self.assertRedirects(pkg_resp, reverse("servicios:paquetes"))
+        created = Paquete.objects.get(nombre="Plan Quincenal Nuevo")
+        self.assertEqual(created.cantidad_sesiones, 2)
+        self.assertEqual(created.intervalo_dias, 15)

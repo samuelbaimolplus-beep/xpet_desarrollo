@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import sync_playwright
 
+from core.roles import ROL_OPERADOR, asignar_rol
 from propietarios.models import Mascota, Propietario
 from servicios.models import Paquete, Promocion, Servicio
 
@@ -20,6 +21,7 @@ class Phase1DateAndFormBrowserTests(StaticLiveServerTestCase):
         self.user = get_user_model().objects.create_user(
             username="phase1-browser", password="test-only-password"
         )
+        asignar_rol(self.user, ROL_OPERADOR)
         self.owner = Propietario.objects.create(
             nombre="Dueña Fase 1", dni="p1-browser-1", telefono="70001234"
         )

@@ -1,16 +1,16 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from core.permisos import requiere_permiso, requiere_permiso_guardar
 from .forms import (AjusteInventarioForm, CategoriaForm, CompraDetalleFormSet, CompraForm,
                     ProductoForm, ProveedorForm, VentaDetalleFormSet, VentaForm)
 from .models import (Categoria, Compra, MovimientoInventario, Producto, Proveedor, Venta)
 from .operaciones import ajustar_stock, registrar_compra, registrar_venta
 
-@login_required
+@requiere_permiso("inventario.view_producto")
 def productos_lista(request):
     q = request.GET.get("q", "").strip(); estado = request.GET.get("estado", "activos")
     rows = Producto.objects.select_related("categoria")
@@ -20,7 +20,7 @@ def productos_lista(request):
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(request, "inventario/productos_lista.html", {"rows": page, "q": q, "estado": estado})
 
-@login_required
+@requiere_permiso_guardar("inventario.add_producto", "inventario.change_producto")
 def producto_form(request, pk=None):
     obj = get_object_or_404(Producto, pk=pk) if pk else None
     form = ProductoForm(request.POST or None, instance=obj)
@@ -29,14 +29,14 @@ def producto_form(request, pk=None):
         return redirect("inventario:productos")
     return render(request, "inventario/form.html", {"form": form, "titulo": "Editar producto" if obj else "Nuevo producto", "volver": "inventario:productos"})
 
-@login_required
+@requiere_permiso("inventario.change_producto")
 @require_POST
 def producto_estado(request, pk, estado):
     obj = get_object_or_404(Producto, pk=pk); obj.activo = estado == "activar"; obj.save(update_fields=["activo", "actualizado"])
     messages.success(request, "Producto activado." if obj.activo else "Producto desactivado; se conserva su historial.")
     return redirect("inventario:productos")
 
-@login_required
+@requiere_permiso("inventario.view_categoria")
 def categorias_lista(request):
     q = request.GET.get("q", "").strip(); estado = request.GET.get("estado", "activos")
     rows = Categoria.objects.all()
@@ -46,7 +46,7 @@ def categorias_lista(request):
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(request, "inventario/categorias_lista.html", {"rows": page, "q": q, "estado": estado})
 
-@login_required
+@requiere_permiso_guardar("inventario.add_categoria", "inventario.change_categoria")
 def categoria_form(request, pk=None):
     obj = get_object_or_404(Categoria, pk=pk) if pk else None
     form = CategoriaForm(request.POST or None, instance=obj)
@@ -54,14 +54,14 @@ def categoria_form(request, pk=None):
         form.save(); messages.success(request, "Categoría guardada."); return redirect("inventario:categorias")
     return render(request, "inventario/form.html", {"form": form, "titulo": "Editar categoría" if obj else "Nueva categoría", "volver": "inventario:categorias"})
 
-@login_required
+@requiere_permiso("inventario.change_categoria")
 @require_POST
 def categoria_estado(request, pk, estado):
     obj = get_object_or_404(Categoria, pk=pk); obj.activo = estado == "activar"; obj.save(update_fields=["activo", "actualizado"])
     messages.success(request, "Categoría activada." if obj.activo else "Categoría desactivada; se conservan los productos asociados.")
     return redirect("inventario:categorias")
 
-@login_required
+@requiere_permiso("inventario.view_proveedor")
 def proveedores_lista(request):
     q = request.GET.get("q", "").strip(); estado = request.GET.get("estado", "activos")
     rows = Proveedor.objects.all()
@@ -71,7 +71,7 @@ def proveedores_lista(request):
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(request, "inventario/proveedores_lista.html", {"rows": page, "q": q, "estado": estado})
 
-@login_required
+@requiere_permiso_guardar("inventario.add_proveedor", "inventario.change_proveedor")
 def proveedor_form(request, pk=None):
     obj = get_object_or_404(Proveedor, pk=pk) if pk else None
     form = ProveedorForm(request.POST or None, instance=obj)
@@ -79,14 +79,14 @@ def proveedor_form(request, pk=None):
         form.save(); messages.success(request, "Proveedor guardado."); return redirect("inventario:proveedores")
     return render(request, "inventario/form.html", {"form": form, "titulo": "Editar proveedor" if obj else "Nuevo proveedor", "volver": "inventario:proveedores"})
 
-@login_required
+@requiere_permiso("inventario.change_proveedor")
 @require_POST
 def proveedor_estado(request, pk, estado):
     obj = get_object_or_404(Proveedor, pk=pk); obj.activo = estado == "activar"; obj.save(update_fields=["activo", "actualizado"])
     messages.success(request, "Proveedor activado." if obj.activo else "Proveedor desactivado; se conserva su historial de compras.")
     return redirect("inventario:proveedores")
 
-@login_required
+@requiere_permiso("inventario.view_producto")
 def inventario_lista(request):
     q = request.GET.get("q", "").strip(); categoria = request.GET.get("categoria", "")
     rows = Producto.objects.select_related("categoria")
@@ -95,7 +95,7 @@ def inventario_lista(request):
     page = Paginator(rows, 25).get_page(request.GET.get("page"))
     return render(request, "inventario/inventario_lista.html", {"rows": page, "q": q, "categorias": Categoria.objects.filter(activo=True), "categoria": categoria})
 
-@login_required
+@requiere_permiso("inventario.view_movimientoinventario")
 def movimientos_lista(request, producto_pk=None):
     q = request.GET.get("q", "").strip()
     rows = MovimientoInventario.objects.select_related("producto")
@@ -106,7 +106,7 @@ def movimientos_lista(request, producto_pk=None):
     page = Paginator(rows, 30).get_page(request.GET.get("page"))
     return render(request, "inventario/movimientos_lista.html", {"rows": page, "q": q, "producto": product})
 
-@login_required
+@requiere_permiso("inventario.add_movimientoinventario")
 def ajuste_nuevo(request):
     form = AjusteInventarioForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -119,14 +119,14 @@ def ajuste_nuevo(request):
             return redirect("inventario:movimientos_producto", producto_pk=movement.producto_id)
     return render(request, "inventario/form.html", {"form": form, "titulo": "Ajustar existencias", "volver": "inventario:lista"})
 
-@login_required
+@requiere_permiso("inventario.view_compra")
 def compras_lista(request):
     q = request.GET.get("q", "").strip(); rows = Compra.objects.select_related("proveedor")
     if q: rows = rows.filter(Q(proveedor__nombre__icontains=q) | Q(observaciones__icontains=q))
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(request, "inventario/compras_lista.html", {"rows": page, "q": q})
 
-@login_required
+@requiere_permiso("inventario.add_compra")
 def compra_nueva(request):
     instance = Compra()
     form = CompraForm(request.POST or None, instance=instance)
@@ -142,12 +142,12 @@ def compra_nueva(request):
             return redirect("inventario:compra_detalle", pk=purchase.pk)
     return render(request, "inventario/compra_form.html", {"form": form, "formset": formset})
 
-@login_required
+@requiere_permiso("inventario.view_compra")
 def compra_detalle(request, pk):
     purchase = get_object_or_404(Compra.objects.select_related("proveedor").prefetch_related("detalles__producto", "detalles__movimiento"), pk=pk)
     return render(request, "inventario/compra_detalle.html", {"purchase": purchase})
 
-@login_required
+@requiere_permiso("inventario.view_venta")
 def ventas_lista(request):
     q = request.GET.get("q", "").strip(); state = request.GET.get("estado", "todas")
     rows = Venta.objects.select_related("propietario")
@@ -156,7 +156,7 @@ def ventas_lista(request):
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(request, "inventario/ventas_lista.html", {"rows": page, "q": q, "state": state})
 
-@login_required
+@requiere_permiso("inventario.add_venta")
 def venta_nueva(request):
     instance = Venta()
     form = VentaForm(request.POST or None, instance=instance)
@@ -172,7 +172,7 @@ def venta_nueva(request):
             return redirect("inventario:venta_detalle", pk=sale.pk)
     return render(request, "inventario/venta_form.html", {"form": form, "formset": formset})
 
-@login_required
+@requiere_permiso("inventario.view_venta")
 def venta_detalle(request, pk):
     sale = get_object_or_404(Venta.objects.select_related("propietario").prefetch_related("detalles__producto"), pk=pk)
     return render(request, "inventario/venta_detalle.html", {"sale": sale})

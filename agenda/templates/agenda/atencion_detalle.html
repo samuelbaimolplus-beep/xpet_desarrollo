@@ -22,7 +22,7 @@
   {% if cuenta %}
     <div class="alert {% if cuenta.estado == 'PAGADA' %}alert-success{% else %}alert-warning{% endif %} mb-0">
       Cuenta #{{ cuenta.pk }} · {{ cuenta.get_estado_display }} · Importe total de la sesión Bs {{ cuenta.importe_total|floatformat:2 }} · Pagado Bs {{ cuenta.importe_pagado|floatformat:2 }} · Saldo Bs {{ cuenta.saldo_pendiente|floatformat:2 }}
-      {% if cuenta.estado == 'PENDIENTE' %} · <a href="{% url 'finanzas:pago_cuenta' cuenta.pk %}">Registrar pago</a>{% endif %}
+      {% if perms.finanzas.add_pago and cuenta.estado == 'PENDIENTE' %} · <a href="{% url 'finanzas:pago_cuenta' cuenta.pk %}">Registrar pago</a>{% endif %}
     </div>
   {% endif %}
 </div>

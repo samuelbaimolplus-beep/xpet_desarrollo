@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from agenda.models import DetalleAtencion
 from agenda.operaciones import crear_cita, registrar_atencion
+from core.roles import ROL_ADMINISTRADOR, ROL_OPERADOR, asignar_rol
 from inventario.models import Categoria, MovimientoInventario, Producto, Proveedor, Venta
 from inventario.operaciones import ajustar_stock as ajustar_stock_inventario, registrar_venta
 from propietarios.models import Mascota, Propietario
@@ -28,6 +29,7 @@ from .reportes import datos_reporte_diario
 class FinanzasCajaTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="finanzas", password="Clave-segura-123")
+        asignar_rol(self.user, ROL_ADMINISTRADOR)
         self.client.force_login(self.user)
         self.owner = Propietario.objects.create(nombre="Marta", dni="770001", telefono="70060000")
         self.pet = Mascota.objects.create(propietario=self.owner, nombre="Lola")
@@ -395,6 +397,7 @@ class FinanzasCajaTests(TestCase):
 
     def test_pago_de_contratacion_desde_interfaz_activa_paquete(self):
         operator = get_user_model().objects.create_user(username="cobrador")
+        asignar_rol(operator, ROL_OPERADOR)
         self.client.force_login(operator)
         response = self.client.post(reverse("finanzas:pago_contratacion", args=[self.account.pk]), {
             "importe": "200.00", "sesion_caja": self.session.pk, "idempotencia": str(uuid.uuid4()),
@@ -414,6 +417,7 @@ class FinanzasCajaTests(TestCase):
 
     def test_egreso_desde_interfaz_guarda_y_muestra_usuario_autenticado(self):
         operator = get_user_model().objects.create_user(username="egresos")
+        asignar_rol(operator, ROL_OPERADOR)
         self.client.force_login(operator)
         response = self.client.post(reverse("finanzas:egreso_nuevo", args=[self.session.pk]), {
             "importe": "5.00",

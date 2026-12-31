@@ -1,7 +1,6 @@
 from datetime import date, datetime, time, timedelta
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.http import JsonResponse
@@ -9,6 +8,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
+from core.permisos import requiere_permiso
 from .forms import AtencionForm, CitaForm
 from .models import Atencion, Cita
 from .operaciones import (
@@ -22,7 +22,7 @@ from .operaciones import (
 from servicios.models import Servicio
 
 
-@login_required
+@requiere_permiso("agenda.view_cita")
 def citas_lista(request):
     q = request.GET.get("q", "").strip(); state = request.GET.get("estado", "todas")
     view_mode = request.GET.get("vista", "dia")
@@ -127,7 +127,7 @@ def citas_lista(request):
     return render(request, "agenda/citas_lista.html", context)
 
 
-@login_required
+@requiere_permiso("agenda.add_cita")
 def cita_nueva(request):
     try:
         agenda_date = date.fromisoformat(request.GET.get("fecha", ""))
@@ -147,7 +147,7 @@ def cita_nueva(request):
     return render(request, "agenda/cita_form.html", {"form": form, "agenda_date": agenda_date})
 
 
-@login_required
+@requiere_permiso("agenda.view_cita")
 @require_GET
 def cita_disponibilidad(request):
     try:
@@ -199,13 +199,13 @@ def cita_disponibilidad(request):
     return JsonResponse(result)
 
 
-@login_required
+@requiere_permiso("agenda.view_cita")
 def cita_detalle(request, pk):
     appointment = get_object_or_404(Cita.objects.select_related("mascota", "mascota__propietario", "contratacion", "sesion").prefetch_related("detalles__servicio"), pk=pk)
     return render(request, "agenda/cita_detalle.html", {"cita": appointment})
 
 
-@login_required
+@requiere_permiso("agenda.change_cita")
 @require_POST
 def cita_cancelar(request, pk):
     try: cancelar_cita(cita_id=pk)
@@ -214,7 +214,7 @@ def cita_cancelar(request, pk):
     return redirect("agenda:cita_detalle", pk=pk)
 
 
-@login_required
+@requiere_permiso("agenda.view_atencion")
 def atenciones_lista(request):
     q = request.GET.get("q", "").strip()
     rows = Atencion.objects.select_related("mascota", "mascota__propietario", "cita", "promocion").prefetch_related("detalles__servicio")
@@ -222,7 +222,7 @@ def atenciones_lista(request):
     return render(request, "agenda/atenciones_lista.html", {"rows": Paginator(rows, 20).get_page(request.GET.get("page")), "q": q})
 
 
-@login_required
+@requiere_permiso("agenda.add_atencion")
 def atencion_nueva(request, cita_id):
     cita = get_object_or_404(Cita.objects.prefetch_related("detalles__servicio"), pk=cita_id)
     atencion_bloqueada_msg = None
@@ -257,7 +257,7 @@ def atencion_nueva(request, cita_id):
     )
 
 
-@login_required
+@requiere_permiso("agenda.view_atencion")
 def atencion_detalle(request, pk):
     attention = get_object_or_404(Atencion.objects.select_related("mascota", "mascota__propietario", "cita", "promocion", "sesion", "evaluacion_ingreso").prefetch_related("detalles__servicio"), pk=pk)
     account = getattr(attention, "cuenta_por_cobrar", None)

@@ -6,6 +6,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from core.roles import ROL_OPERADOR, asignar_rol
 from propietarios.models import Propietario
 from .models import (Categoria, Compra, DetalleCompra, DetalleVenta, MovimientoInventario,
                      Producto, Proveedor, Venta)
@@ -14,6 +15,7 @@ from .operaciones import ajustar_stock, confirmar_venta_pagada, registrar_compra
 class InventarioTests(TestCase):
     def setUp(self):
         user = get_user_model().objects.create_user(username="inventario", password="Clave-segura-123")
+        asignar_rol(user, ROL_OPERADOR)
         self.client.force_login(user)
         self.category = Categoria.objects.create(nombre="Higiene")
         self.other_category = Categoria.objects.create(nombre="Accesorios")

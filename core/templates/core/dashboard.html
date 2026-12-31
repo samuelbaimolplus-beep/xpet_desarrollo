@@ -2,12 +2,15 @@
 {% block title %}Panel · XPET{% endblock %}
 {% block content %}
 <div class="dashboard-page">
+{% if puede_ver_operacion %}
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
   <div>
     <p class="eyebrow mb-1">PANEL DE CONTROL</p>
     <h1 class="h2 mb-0">Resumen del establecimiento</h1>
   </div>
-  <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}">＋ Nueva cita</a>
+  {% if perms.agenda.add_cita %}
+    <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}">＋ Nueva cita</a>
+  {% endif %}
 </div>
 
 <section aria-labelledby="actividad-dia-heading" class="mb-4">
@@ -71,7 +74,7 @@
                   </div>
                   <div class="d-flex flex-wrap align-items-start gap-2 flex-shrink-0">
                     <a class="btn btn-sm btn-outline-secondary" href="{% url 'agenda:cita_detalle' cita.pk %}">Ver cita</a>
-                    {% if cita.puede_atenderse and not cita.atencion %}
+                    {% if perms.agenda.add_atencion and cita.puede_atenderse and not cita.atencion %}
                       <a class="btn btn-sm btn-primary" href="{% url 'agenda:atencion_nueva' cita.pk %}">Registrar atención</a>
                     {% endif %}
                   </div>
@@ -83,7 +86,9 @@
           <div class="p-4 p-md-5 text-center">
             <h3 class="h5">No hay próximas citas programadas</h3>
             <p class="text-secondary mb-3">Las nuevas citas aparecerán aquí en orden de horario.</p>
-            <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}">＋ Agendar una cita</a>
+            {% if perms.agenda.add_cita %}
+              <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}">＋ Agendar una cita</a>
+            {% endif %}
           </div>
         {% endif %}
       </div>
@@ -96,15 +101,101 @@
         <p class="eyebrow mb-1">ACCESOS RÁPIDOS</p>
         <h2 id="accesos-heading" class="h4 mb-3">Operaciones</h2>
         <div class="d-grid gap-2">
-          <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}">＋ Nueva cita</a>
-          <a class="btn btn-outline-primary" href="{% url 'agenda:citas' %}">Abrir agenda</a>
-          <a class="btn btn-outline-primary" href="{% url 'agenda:atenciones' %}">Ver atenciones</a>
-          <a class="btn btn-outline-secondary" href="{% url 'propietarios:nuevo' %}">＋ Propietario</a>
-          <a class="btn btn-outline-secondary" href="{% url 'propietarios:mascota_nueva' %}">＋ Mascota</a>
+          {% if perms.agenda.add_cita %}
+            <a class="btn btn-primary" href="{% url 'agenda:cita_nueva' %}">＋ Nueva cita</a>
+          {% endif %}
+          {% if perms.agenda.view_cita %}
+            <a class="btn btn-outline-primary" href="{% url 'agenda:citas' %}">Abrir agenda</a>
+          {% endif %}
+          {% if perms.agenda.view_atencion %}
+            <a class="btn btn-outline-primary" href="{% url 'agenda:atenciones' %}">Ver atenciones</a>
+          {% endif %}
+          {% if perms.propietarios.add_propietario %}
+            <a class="btn btn-outline-secondary" href="{% url 'propietarios:nuevo' %}">＋ Propietario</a>
+          {% endif %}
+          {% if perms.propietarios.add_mascota %}
+            <a class="btn btn-outline-secondary" href="{% url 'propietarios:mascota_nueva' %}">＋ Mascota</a>
+          {% endif %}
         </div>
       </div>
     </div>
   </aside>
 </div>
+
+{% elif puede_ver_finanzas %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <p class="eyebrow mb-1">CONTABILIDAD · SOLO LECTURA</p>
+    <h1 class="h2 mb-0">Panel financiero</h1>
+  </div>
+  {% if perms.finanzas.view_sesioncaja %}
+    <a class="btn btn-primary" href="{% url 'finanzas:caja_reporte' %}">Ver reporte diario</a>
+  {% endif %}
+</div>
+
+<section aria-labelledby="resumen-financiero-heading" class="mb-4">
+  <h2 id="resumen-financiero-heading" class="visually-hidden">Resumen financiero</h2>
+  <div class="row g-3">
+    <div class="col-12 col-sm-6 col-lg-3">
+      <a class="stat-card h-100" href="{% url 'finanzas:cuentas' %}">
+        <span class="stat-icon" aria-hidden="true">🧾</span>
+        <span class="stat-label">Cuentas con saldo pendiente</span>
+        <strong>{{ cuentas_pendientes_count }}</strong>
+      </a>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <a class="stat-card h-100" href="{% url 'finanzas:cuentas' %}">
+        <span class="stat-icon" aria-hidden="true">💼</span>
+        <span class="stat-label">Saldo pendiente total</span>
+        <strong>Bs {{ saldo_pendiente_total|floatformat:2 }}</strong>
+      </a>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <a class="stat-card h-100" href="{% url 'finanzas:pagos' %}">
+        <span class="stat-icon" aria-hidden="true">💳</span>
+        <span class="stat-label">Pagos registrados hoy ({{ pagos_hoy_count }})</span>
+        <strong>Bs {{ pagos_hoy_total|floatformat:2 }}</strong>
+      </a>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <a class="stat-card h-100" href="{% url 'finanzas:caja' %}">
+        <span class="stat-icon" aria-hidden="true">🏦</span>
+        <span class="stat-label">Sesiones de caja abiertas</span>
+        <strong>{{ sesiones_abiertas }}</strong>
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="card">
+  <div class="card-body">
+    <p class="eyebrow mb-1">CONSULTA FINANCIERA</p>
+    <h2 class="h4 mb-3">Accesos de consulta</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-primary" href="{% url 'finanzas:caja_reporte' %}">Reporte diario de caja</a>
+      <a class="btn btn-outline-primary" href="{% url 'finanzas:cuentas' %}">Cuentas por cobrar</a>
+      <a class="btn btn-outline-primary" href="{% url 'finanzas:pagos' %}">Pagos</a>
+      <a class="btn btn-outline-primary" href="{% url 'finanzas:caja' %}">Sesiones de caja</a>
+      {% if perms.inventario.view_venta %}
+        <a class="btn btn-outline-secondary" href="{% url 'inventario:ventas' %}">Ventas</a>
+      {% endif %}
+      {% if perms.inventario.view_compra %}
+        <a class="btn btn-outline-secondary" href="{% url 'inventario:compras' %}">Compras</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="card">
+  <div class="card-body p-4 text-center">
+    <p class="eyebrow mb-1">ACCESO PENDIENTE</p>
+    <h1 class="h3 mb-2">Sin rol asignado</h1>
+    <p class="text-secondary mb-0">
+      Tu cuenta aún no tiene un rol asignado. Solicita a un Administrador que te asigne un rol para acceder a los módulos del sistema.
+    </p>
+  </div>
+</div>
+{% endif %}
 </div>
 {% endblock %}

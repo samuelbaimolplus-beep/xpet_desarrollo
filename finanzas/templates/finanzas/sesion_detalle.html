@@ -9,8 +9,12 @@
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-outline-secondary" href="{% url 'finanzas:caja' %}">Volver</a>
     {% if session.estado == 'ABIERTA' %}
-      <a class="btn btn-outline-primary" href="{% url 'finanzas:egreso_nuevo' session.pk %}">＋ Egreso</a>
-      <a class="btn btn-primary" href="{% url 'finanzas:sesion_cerrar' session.pk %}">Cerrar caja</a>
+      {% if perms.finanzas.add_movimientocaja %}
+        <a class="btn btn-outline-primary" href="{% url 'finanzas:egreso_nuevo' session.pk %}">＋ Egreso</a>
+      {% endif %}
+      {% if perms.finanzas.change_sesioncaja %}
+        <a class="btn btn-primary" href="{% url 'finanzas:sesion_cerrar' session.pk %}">Cerrar caja</a>
+      {% endif %}
     {% endif %}
   </div>
 </div>

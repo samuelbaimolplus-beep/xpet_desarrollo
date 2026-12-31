@@ -8,7 +8,7 @@
   </div>
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-outline-secondary" href="{% url 'finanzas:cuentas' %}">Volver</a>
-    {% if account.saldo_pendiente > 0 %}
+    {% if perms.finanzas.add_pago and account.saldo_pendiente > 0 %}
     <a class="btn btn-primary" href="{% url 'finanzas:pago_cuenta' account.pk %}">
       {% if account.contratacion_id %}Registrar pago completo{% else %}Registrar pago{% endif %}
     </a>

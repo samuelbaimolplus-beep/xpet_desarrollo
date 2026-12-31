@@ -11,6 +11,7 @@ from django.db import close_old_connections, connections
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
+from core.roles import ROL_OPERADOR, asignar_rol
 
 from finanzas.models import Caja, CuentaPorCobrar, MovimientoCaja, Pago, SesionCaja
 from finanzas.operaciones import registrar_pago_cuenta
@@ -38,6 +39,7 @@ class AgendaAtencionesTests(TestCase):
             intervalo_dias_contratado=7, estado=Contratacion.VIGENTE)
         self.session = Sesion.objects.create(contratacion=self.contract, numero_sesion=2)
         self.user = get_user_model().objects.create_user(username="agenda-op", password="Clave-segura-123")
+        asignar_rol(self.user, ROL_OPERADOR)
         self.client.force_login(self.user)
         self.when = timezone.make_aware(
             datetime(self.when_day.year, self.when_day.month, self.when_day.day, 10, 0),

@@ -9,11 +9,13 @@ from django.utils import timezone
 from .forms import PaqueteForm
 from .models import Contratacion, Paquete, Promocion, Servicio, Sesion
 from .contrataciones import perder_sesion, registrar_contratacion, utilizar_sesion
+from core.roles import ROL_OPERADOR, asignar_rol
 from propietarios.models import Mascota, Propietario
 
 class CatalogoComercialTests(TestCase):
     def setUp(self):
         user = get_user_model().objects.create_user(username="dueno", password="Clave-segura-123")
+        asignar_rol(user, ROL_OPERADOR)
         self.client.force_login(user)
         self.service = Servicio.objects.create(nombre="Baño", descripcion="Baño completo", precio=Decimal("80.00"), duracion_estimada=60)
         self.other_service = Servicio.objects.create(nombre="Corte", precio=Decimal("45.00"), duracion_estimada=30)
@@ -131,6 +133,7 @@ class CatalogoComercialTests(TestCase):
 class ContratacionesSesionesTests(TestCase):
     def setUp(self):
         user = get_user_model().objects.create_user(username="operador", password="Clave-segura-123")
+        asignar_rol(user, ROL_OPERADOR)
         self.client.force_login(user)
         self.owner = Propietario.objects.create(nombre="Rosa Can", dni="900001", telefono="70010000")
         self.pet = Mascota.objects.create(propietario=self.owner, nombre="Nube")
